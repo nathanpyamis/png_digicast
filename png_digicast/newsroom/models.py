@@ -1,5 +1,5 @@
 import re
-from urllib.parse import parse_qs, quote, urlparse
+from urllib.parse import quote, urlparse
 
 from django.conf import settings
 from django.core.validators import MinValueValidator
@@ -9,7 +9,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.text import slugify
 
-from .utils import convert_field_to_webp, is_image_name
+from .utils import convert_field_to_webp, is_image_name, youtube_video_id
 
 
 def unique_slugify(instance, value, slug_field="slug", max_length=220):
@@ -54,6 +54,62 @@ class Category(models.Model):
 
 
 # ---------------------------------------------------------------------------
+# PNG regions & provinces
+# ---------------------------------------------------------------------------
+class Region(models.TextChoices):
+    MOMASE = "MOMASE", "Momase Region"
+    HIGHLANDS = "HIGHLANDS", "Highlands Region"
+    SOUTHERN = "SOUTHERN", "Southern Region"
+    ISLANDS = "ISLANDS", "New Guinea Islands Region"
+
+
+class Province(models.TextChoices):
+    # Momase
+    MOROBE = "MOROBE", "Morobe"
+    MADANG = "MADANG", "Madang"
+    EAST_SEPIK = "EAST_SEPIK", "East Sepik"
+    SANDAUN = "SANDAUN", "Sandaun (West Sepik)"
+    # Highlands
+    EASTERN_HIGHLANDS = "EASTERN_HIGHLANDS", "Eastern Highlands"
+    SIMBU = "SIMBU", "Simbu (Chimbu)"
+    JIWAKA = "JIWAKA", "Jiwaka"
+    WESTERN_HIGHLANDS = "WESTERN_HIGHLANDS", "Western Highlands"
+    ENGA = "ENGA", "Enga"
+    SOUTHERN_HIGHLANDS = "SOUTHERN_HIGHLANDS", "Southern Highlands"
+    HELA = "HELA", "Hela"
+    # Southern
+    NCD = "NCD", "National Capital District"
+    CENTRAL = "CENTRAL", "Central"
+    GULF = "GULF", "Gulf"
+    WESTERN = "WESTERN", "Western (Fly)"
+    MILNE_BAY = "MILNE_BAY", "Milne Bay"
+    ORO = "ORO", "Oro (Northern)"
+    # New Guinea Islands
+    MANUS = "MANUS", "Manus"
+    NEW_IRELAND = "NEW_IRELAND", "New Ireland"
+    EAST_NEW_BRITAIN = "EAST_NEW_BRITAIN", "East New Britain"
+    WEST_NEW_BRITAIN = "WEST_NEW_BRITAIN", "West New Britain"
+    BOUGAINVILLE = "BOUGAINVILLE", "Bougainville (AROB)"
+
+
+PROVINCE_REGION = {
+    **dict.fromkeys(["MOROBE", "MADANG", "EAST_SEPIK", "SANDAUN"], Region.MOMASE),
+    **dict.fromkeys(
+        ["EASTERN_HIGHLANDS", "SIMBU", "JIWAKA", "WESTERN_HIGHLANDS", "ENGA", "SOUTHERN_HIGHLANDS", "HELA"],
+        Region.HIGHLANDS,
+    ),
+    **dict.fromkeys(["NCD", "CENTRAL", "GULF", "WESTERN", "MILNE_BAY", "ORO"], Region.SOUTHERN),
+    **dict.fromkeys(
+        ["MANUS", "NEW_IRELAND", "EAST_NEW_BRITAIN", "WEST_NEW_BRITAIN", "BOUGAINVILLE"], Region.ISLANDS
+    ),
+}
+
+
+def provinces_in(region):
+    return [(value, label) for value, label in Province.choices if PROVINCE_REGION[value] == region]
+
+
+# ---------------------------------------------------------------------------
 # Article
 # ---------------------------------------------------------------------------
 class ArticleQuerySet(models.QuerySet):
@@ -73,6 +129,14 @@ class Article(models.Model):
     )
     category = models.ForeignKey(Category, on_delete=models.PROTECT, related_name="articles")
     author_name = models.CharField(max_length=120, default="Digicast News Desk")
+    province = models.CharField(
+        max_length=24, choices=Province.choices, blank=True, db_index=True,
+        help_text="Where the story happened. Sets the region automatically.",
+    )
+    region = models.CharField(
+        max_length=12, choices=Region.choices, blank=True, db_index=True,
+        help_text="Filled in from the province. Set it directly only for region-wide stories.",
+    )
 
     featured_image = models.ImageField(
         upload_to="articles/%Y/%m/",
@@ -118,6 +182,8 @@ class Article(models.Model):
         if not self.read_time_minutes:
             words = len(re.sub(r"<[^>]+>", " ", self.body or "").split())
             self.read_time_minutes = max(1, round(words / 200))
+        if self.province:
+            self.region = PROVINCE_REGION[self.province]
         if self.is_sponsored and not self.sponsor_name:
             self.sponsor_name = "Digicast Partner"
         convert_field_to_webp(self, "featured_image", settings.WEBP_MAX_WIDTH_ARTICLE)
@@ -140,15 +206,20 @@ class Article(models.Model):
 # ---------------------------------------------------------------------------
 # Live broadcasting
 # ---------------------------------------------------------------------------
-YOUTUBE_ID_RE = re.compile(r"^[A-Za-z0-9_-]{11}$")
-
-
 class LiveBroadcast(models.Model):
     title = models.CharField(max_length=200)
     youtube_or_facebook_embed_url = models.URLField(
         max_length=500,
         blank=True,
         help_text="Paste a normal YouTube/Facebook video or live link — it is converted to an embed automatically.",
+    )
+    use_channel_live = models.BooleanField(
+        "Use our YouTube channel's live stream",
+        default=False,
+        help_text=(
+            "Leave the link empty and tick this to show whatever is live on the Digicast YouTube channel "
+            "(needs YOUTUBE_CHANNEL_ID in settings)."
+        ),
     )
     is_live_now = models.BooleanField(
         default=False,
@@ -173,27 +244,25 @@ class LiveBroadcast(models.Model):
 
     @property
     def embed_src(self):
-        """Return an iframe-safe embed URL for YouTube or Facebook links."""
+        """Return an iframe-safe embed URL for YouTube, Facebook or the channel's live stream."""
         url = (self.youtube_or_facebook_embed_url or "").strip()
         if not url:
+            channel_id = getattr(settings, "YOUTUBE_CHANNEL_ID", "")
+            if self.use_channel_live and channel_id:
+                return (
+                    f"https://www.youtube.com/embed/live_stream?channel={quote(channel_id)}"
+                    "&rel=0&modestbranding=1&playsinline=1"
+                )
             return ""
+
+        video_id = youtube_video_id(url)
+        if video_id:
+            return f"https://www.youtube-nocookie.com/embed/{video_id}?rel=0&modestbranding=1&playsinline=1"
+
         parsed = urlparse(url)
         host = parsed.netloc.lower().split(":")[0]
         for prefix in ("www.", "m.", "web."):
             host = host.removeprefix(prefix)
-
-        video_id = ""
-        if host == "youtu.be":
-            video_id = parsed.path.lstrip("/").split("/")[0]
-        elif host.endswith("youtube.com") or host.endswith("youtube-nocookie.com"):
-            path_parts = [p for p in parsed.path.split("/") if p]
-            if parsed.path.startswith("/watch"):
-                video_id = parse_qs(parsed.query).get("v", [""])[0]
-            elif path_parts and path_parts[0] in {"embed", "live", "shorts", "v"} and len(path_parts) > 1:
-                video_id = path_parts[1]
-        if video_id and YOUTUBE_ID_RE.match(video_id):
-            return f"https://www.youtube-nocookie.com/embed/{video_id}?rel=0&modestbranding=1&playsinline=1"
-
         if host.endswith("facebook.com") or host == "fb.watch":
             if parsed.path.startswith("/plugins/video.php"):
                 return url
@@ -202,6 +271,10 @@ class LiveBroadcast(models.Model):
                 f"{quote(url, safe='')}&show_text=false&width=1280"
             )
         return ""
+
+    @property
+    def is_facebook(self):
+        return "facebook.com/plugins" in self.embed_src
 
 
 class LiveUpdate(models.Model):
@@ -361,3 +434,83 @@ class NewsTip(models.Model):
     @property
     def is_anonymous(self):
         return not self.sender_name
+
+
+# ---------------------------------------------------------------------------
+# YouTube videos (thumbnails & playback served by YouTube, not this server)
+# ---------------------------------------------------------------------------
+class YouTubeVideoQuerySet(models.QuerySet):
+    def published(self):
+        return self.filter(is_published=True)
+
+
+class YouTubeVideo(models.Model):
+    class Source(models.TextChoices):
+        CHANNEL_SYNC = "CHANNEL_SYNC", "Synced from channel"
+        MANUAL = "MANUAL", "Added by hand"
+
+    youtube_url = models.URLField(
+        "YouTube link",
+        max_length=300,
+        blank=True,
+        help_text="Paste any YouTube link (watch, youtu.be, shorts or live) to add a video by hand.",
+    )
+    video_id = models.CharField(max_length=11, unique=True, blank=True)
+    title = models.CharField(max_length=200, blank=True)
+    description = models.TextField(blank=True)
+    category = models.ForeignKey(
+        Category, on_delete=models.SET_NULL, null=True, blank=True, related_name="videos"
+    )
+    published_at = models.DateTimeField(default=timezone.now, db_index=True)
+    is_published = models.BooleanField(default=True, db_index=True)
+    is_featured = models.BooleanField(default=False, help_text="Pin to the top of the Videos page.")
+    is_short = models.BooleanField(default=False)
+    source = models.CharField(max_length=14, choices=Source.choices, default=Source.MANUAL, editable=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    objects = YouTubeVideoQuerySet.as_manager()
+
+    class Meta:
+        ordering = ["-is_featured", "-published_at"]
+        verbose_name = "YouTube video"
+
+    def __str__(self):
+        return self.title or self.video_id
+
+    def clean(self):
+        from django.core.exceptions import ValidationError
+
+        if not self.video_id:
+            self.video_id = youtube_video_id(self.youtube_url)
+        if not self.video_id:
+            raise ValidationError({"youtube_url": "Paste a valid YouTube video link."})
+
+    def save(self, *args, **kwargs):
+        if not self.video_id:
+            self.video_id = youtube_video_id(self.youtube_url)
+        if self.video_id and not self.youtube_url:
+            self.youtube_url = self.watch_url
+        if "/shorts/" in (self.youtube_url or ""):
+            self.is_short = True
+        if not self.title:
+            self.title = "PNG Digicast Media video"
+        super().save(*args, **kwargs)
+
+    @property
+    def watch_url(self):
+        return f"https://www.youtube.com/watch?v={self.video_id}"
+
+    @property
+    def thumbnail_url(self):
+        """320 × 180 thumbnail (~10–15 KB) from YouTube's image servers."""
+        return f"https://i.ytimg.com/vi/{self.video_id}/mqdefault.jpg"
+
+    @property
+    def thumbnail_large_url(self):
+        """480 × 360 thumbnail; cropped to 16:9 with CSS object-fit."""
+        return f"https://i.ytimg.com/vi/{self.video_id}/hqdefault.jpg"
+
+    @property
+    def embed_url(self):
+        return f"https://www.youtube-nocookie.com/embed/{self.video_id}?autoplay=1&rel=0&modestbranding=1&playsinline=1"

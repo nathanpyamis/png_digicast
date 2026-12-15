@@ -3,10 +3,13 @@ from django.contrib import admin, messages
 from django.db import models
 from django.forms import Textarea
 from django.utils import timezone
+from django.shortcuts import redirect
+from django.urls import path, reverse
 from django.utils.html import format_html
 
-from .models import AdBanner, Article, Category, LiveBroadcast, LiveUpdate, NewsTip, ServiceInquiry
+from .models import AdBanner, Article, Category, LiveBroadcast, LiveUpdate, NewsTip, ServiceInquiry, YouTubeVideo
 from .utils import whatsapp_link
+from .youtube import YouTubeSyncError, sync_channel_videos
 
 
 # ---------------------------------------------------------------------------
@@ -41,7 +44,7 @@ class ArticleAdmin(admin.ModelAdmin):
     )
     list_display_links = ("title",)
     list_editable = ("is_published", "is_breaking", "is_featured_lead")
-    list_filter = ("is_published", "is_breaking", "is_featured_lead", "is_sponsored", "category")
+    list_filter = ("is_published", "is_breaking", "is_featured_lead", "is_sponsored", "category", "region", "province")
     search_fields = ("title", "summary", "body", "kicker", "author_name", "sponsor_name")
     prepopulated_fields = {"slug": ("title",)}
     date_hierarchy = "published_at"
@@ -55,6 +58,7 @@ class ArticleAdmin(admin.ModelAdmin):
     }
     fieldsets = (
         ("Headline", {"fields": ("title", "slug", "kicker", "category", "author_name")}),
+        ("Location", {"fields": (("province", "region"),)}),
         ("Story", {"fields": ("summary", "body")}),
         ("Photo", {"fields": ("featured_image", "image_preview", "image_caption")}),
         (
@@ -138,7 +142,7 @@ class LiveBroadcastAdmin(admin.ModelAdmin):
     actions = ("go_live_exclusive", "end_broadcast")
     fieldsets = (
         (None, {"fields": ("title", "is_live_now", "scheduled_time", "description")}),
-        ("Player", {"fields": ("youtube_or_facebook_embed_url", "embed_preview")}),
+        ("Player", {"fields": ("youtube_or_facebook_embed_url", "use_channel_live", "embed_preview")}),
         ("Sponsor", {"fields": ("sponsor_name", "sponsor_link")}),
     )
     readonly_fields = ("embed_preview",)
@@ -149,7 +153,7 @@ class LiveBroadcastAdmin(admin.ModelAdmin):
 
     @admin.display(description="Embed URL used on the site")
     def embed_preview(self, obj):
-        return obj.embed_src or "— (paste a YouTube or Facebook link above)"
+        return obj.embed_src or "— (paste a YouTube or Facebook link, or tick the channel live stream box)"
 
     @admin.action(description="Go LIVE with this broadcast (ends all others)")
     def go_live_exclusive(self, request, queryset):
@@ -280,3 +284,52 @@ class NewsTipAdmin(admin.ModelAdmin):
         if obj.attachment:
             return format_html('<a href="{}" target="_blank" rel="noopener">{}</a>', obj.attachment.url, obj.attachment.name)
         return "—"
+
+
+# ---------------------------------------------------------------------------
+# YouTube video library
+# ---------------------------------------------------------------------------
+@admin.register(YouTubeVideo)
+class YouTubeVideoAdmin(admin.ModelAdmin):
+    change_list_template = "admin/newsroom/youtubevideo/change_list.html"
+    list_display = ("thumb", "title", "category", "is_published", "is_featured", "is_short", "published_at", "source")
+    list_display_links = ("thumb", "title")
+    list_editable = ("is_published", "is_featured")
+    list_filter = ("is_published", "is_featured", "is_short", "source", "category")
+    search_fields = ("title", "description", "video_id")
+    date_hierarchy = "published_at"
+    autocomplete_fields = ("category",)
+    readonly_fields = ("video_id", "thumb_large", "source")
+    fieldsets = (
+        (None, {"fields": ("youtube_url", "thumb_large", "video_id", "title", "description")}),
+        ("Display", {"fields": ("category", ("is_published", "is_featured", "is_short"), "published_at", "source")}),
+    )
+
+    @admin.display(description="Video")
+    def thumb(self, obj):
+        if not obj.video_id:
+            return "-"
+        return format_html('<img src="{}" alt="" style="width:96px;height:54px;object-fit:cover;border-radius:2px;">', obj.thumbnail_url)
+
+    @admin.display(description="Thumbnail")
+    def thumb_large(self, obj):
+        if not obj.video_id:
+            return "Shown after you paste a link and save."
+        return format_html('<a href="{}" target="_blank" rel="noopener"><img src="{}" alt="" style="max-width:320px;"></a>', obj.watch_url, obj.thumbnail_url)
+
+    def get_urls(self):
+        custom = [
+            path("sync/", self.admin_site.admin_view(self.sync_view), name="newsroom_youtubevideo_sync"),
+        ]
+        return custom + super().get_urls()
+
+    def sync_view(self, request):
+        if request.method != "POST":
+            return redirect(reverse("admin:newsroom_youtubevideo_changelist"))
+        try:
+            created, updated = sync_channel_videos(full_history=request.POST.get("full") == "1")
+        except YouTubeSyncError as exc:
+            self.message_user(request, str(exc), messages.ERROR)
+        else:
+            self.message_user(request, f"YouTube sync complete: {created} new, {updated} updated.", messages.SUCCESS)
+        return redirect(reverse("admin:newsroom_youtubevideo_changelist"))

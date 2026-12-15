@@ -30,6 +30,8 @@ class StaticViewSitemap(Sitemap):
         return [
             "newsroom:home",
             "newsroom:live_hub",
+            "newsroom:videos",
+            "newsroom:regional",
             "newsroom:services",
             "newsroom:advertise",
             "newsroom:contact",

@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block title %}{% if province_label %}{{ province_label }} — {% endif %}{{ region_label }} News — PNG Digicast Media{% endblock %}
+{% block meta_description %}Latest news from {% if province_label %}{{ province_label }} Province in the {% endif %}{{ region_label }} of Papua New Guinea.{% endblock %}
+
+{% block content %}
+  <header class="page-header">
+    <div class="breadcrumb">
+      <a href="{% url 'newsroom:home' %}">Home</a> &rsaquo; <a href="{% url 'newsroom:regional' %}">Regions</a> &rsaquo; {% if province_label %}<a href="{% url 'newsroom:regional_list' region_slug %}">{{ region_label }}</a> &rsaquo; {{ province_label }}{% else %}{{ region_label }}{% endif %}
+    </div>
+    <h1>{% if province_label %}{{ province_label }}{% else %}{{ region_label }}{% endif %}</h1>
+    <p>{% if province_label %}News from {{ province_label }} Province, {{ region_label }}.{% else %}News from every province in the {{ region_label }}.{% endif %}</p>
+  </header>
+
+  <nav class="chip-row" aria-label="Filter by province">
+    <a href="{% url 'newsroom:regional_list' region_slug %}" class="chip{% if not province %} is-active{% endif %}">All provinces</a>
+    {% for value, label in provinces %}
+      <a href="?province={{ value }}" class="chip{% if province == value %} is-active{% endif %}">{{ label }}</a>
+    {% endfor %}
+  </nav>
+
+  <div class="archive-layout">
+    <div class="archive-main">
+      {% for article in articles %}
+        <article class="archive-item{% if not article.featured_image %} no-image{% endif %}">
+          {% if article.featured_image %}
+            <a href="{{ article.get_absolute_url }}" tabindex="-1" aria-hidden="true">
+              {% include "partials/article_image.html" with article=article css_class="thumb-img" %}
+            </a>
+          {% endif %}
+          <div>
+            <span class="kicker{% if not article.is_breaking %} kicker-blue{% endif %}">{{ article.get_province_display|default:region_label }} &bull; {{ article.category.name }}</span>
+            <a href="{{ article.get_absolute_url }}"><h2 class="mid-title headline-link">{{ article.title }}</h2></a>
+            <p class="mid-excerpt">{{ article.summary }}</p>
+            <div class="meta">By {{ article.author_name }} &bull; {{ article.published_at|date:"j M Y" }} &bull; {{ article.read_time_minutes }} Min Read</div>
+          </div>
+        </article>
+      {% empty %}
+        <p class="archive-empty">No stories from {% if province_label %}{{ province_label }}{% else %}the {{ region_label }}{% endif %} yet. Are you there? <a class="text-link" href="{% url 'newsroom:contact' %}">Send us a news tip</a>.</p>
+      {% endfor %}
+
+      {% if page_obj.paginator.num_pages > 1 %}
+        <nav class="pagination" aria-label="Archive pages">
+          {% if page_obj.has_previous %}
+            <a class="btn-outline" href="?{% if province %}province={{ province }}&amp;{% endif %}page={{ page_obj.previous_page_number }}" rel="prev">&larr; Newer</a>
+          {% else %}
+            <span class="btn-outline is-disabled">&larr; Newer</span>
+          {% endif %}
+          <span class="page-current">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+          {% if page_obj.has_next %}
+            <a class="btn-outline" href="?{% if province %}province={{ province }}&amp;{% endif %}page={{ page_obj.next_page_number }}" rel="next">Older &rarr;</a>
+          {% else %}
+            <span class="btn-outline is-disabled">Older &rarr;</span>
+          {% endif %}
+        </nav>
+      {% endif %}
+    </div>
+
+    <aside>
+      <div class="sidebar-block">
+        <h3>Other Regions</h3>
+        <ul class="sidebar-list">
+          {% for slug, label in other_regions %}
+            <li><a href="{% url 'newsroom:regional_list' slug %}"><h4 class="brief-title headline-link">{{ label }}</h4></a></li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% include "partials/sidebar_ad.html" %}
+    </aside>
+  </div>
+{% endblock %}

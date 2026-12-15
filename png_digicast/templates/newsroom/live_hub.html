@@ -44,6 +44,9 @@
         {% endif %}
       </div>
 
+      {% if broadcast.is_facebook %}
+        <p class="theater-desc" style="font-size:0.8rem;">Watching on a phone? Facebook may open its app to play live video. <a href="{{ broadcast.youtube_or_facebook_embed_url }}" target="_blank" rel="noopener" style="color:#fff;text-decoration:underline;">Open the stream on Facebook</a>.</p>
+      {% endif %}
       {% if broadcast.description and broadcast.embed_src %}<p class="theater-desc">{{ broadcast.description }}</p>{% endif %}
 
       <p class="live-sponsor-note">

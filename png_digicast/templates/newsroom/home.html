@@ -142,6 +142,40 @@
   </section>
   {% endif %}
 
+  {% if latest_videos %}
+  <!-- ================= LATEST VIDEOS (YouTube-hosted) ================= -->
+  <section aria-label="Latest videos">
+    <div class="section-header">
+      <h2>&#9654; Latest Videos</h2>
+      <a href="{% url 'newsroom:videos' %}">All videos &rarr;</a>
+    </div>
+    <div class="video-grid is-strip">
+      {% for video in latest_videos %}
+        {% include "partials/video_card.html" with video=video %}
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  {% if around_png %}
+  <!-- ================= AROUND PNG ================= -->
+  <section aria-label="Around Papua New Guinea">
+    <div class="section-header">
+      <h2>Around PNG</h2>
+      <a href="{% url 'newsroom:regional' %}">All regions &rarr;</a>
+    </div>
+    <div class="story-strip is-four">
+      {% for story in around_png %}
+        <article>
+          <span class="kicker kicker-blue">{{ story.get_province_display|default:story.get_region_display }}</span>
+          <a href="{{ story.get_absolute_url }}"><h3 class="mid-title headline-link">{{ story.title }}</h3></a>
+          <div class="meta">{{ story.published_at|naturaltime }}</div>
+        </article>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
   <!-- ================= ICT SOLUTIONS & SERVICES ================= -->
   <section id="ict-services">
     <div class="section-header">

@@ -32,7 +32,7 @@ png_digicast/
 │   └── management/commands/seed_digicast.py
 ├── static/
 │   ├── css/editorial.css
-│   └── img/favicon.svg
+│   └── img/                  # pngdm-logo.svg, favicon.svg, apple-touch-icon.png, og-default.png
 ├── templates/
 │   ├── base.html  404.html  500.html
 │   ├── newsroom/ home, category_list, article_detail, live_hub, services, advertise, contact
@@ -69,6 +69,10 @@ To clear the sample content and load it again, run `python manage.py seed_digica
 | `/services/` | `services.html` | Service breakdown + quote form (`?service=STARLINK_WIFI` preselects) |
 | `/advertise/` | `advertise.html` | Media kit, placement comparison table, advertising inquiry form |
 | `/contact/` | `contact.html` | News tip form (anonymous allowed, photo/doc upload) + Lae office details |
+| `/regional/` | `regional_index.html` | Four PNG regions with latest stories and province links |
+| `/regional/<region>/` | `regional_list.html` | Paginated region archive, `?province=MADANG` filter |
+| `/videos/` | `videos.html` | YouTube library: thumbnails from YouTube, tap to play |
+| `/login/`, `/signup/`, `/account/` | `registration/…`, `account.html` | User accounts |
 | `/sitemap.xml`, `/robots.txt` | — | Google indexing |
 
 All three inquiry forms (services, live crew, advertise) save to **ServiceInquiry** with the correct `service_type` and `source_page`. They email `NEWSROOM_NOTIFY_EMAIL` and, after submission, show a success banner with a pre-filled WhatsApp link to +675 7352 7907.
@@ -81,6 +85,10 @@ All three inquiry forms (services, live crew, advertise) save to **ServiceInquir
 - **Post live updates:** open the broadcast and fill the empty *Live update* form below the existing updates, then Save. Leave the time label blank and it is filled in automatically with Lae time.
 - **Leads:** Service inquiries → change *Status* in the list. The *WhatsApp ↗* link opens a pre-written follow-up message.
 - **Ads:** Ad banners → upload artwork (converted to WebP) or use text fallback. Set start and end dates. Clicks are counted through `/ad/<id>/click/`.
+
+## YouTube videos
+
+Set `YOUTUBE_CHANNEL_ID`, then press **Sync latest from channel** in the admin (or run `python manage.py sync_youtube`). The latest 15 uploads sync without any key; `--all` imports the full history with `YOUTUBE_API_KEY`. Visits re-sync automatically every `YOUTUBE_AUTO_SYNC_MINUTES`. Only IDs and titles are stored — thumbnails and playback come from YouTube.
 
 ## Deploying (e.g. Render, Railway or a VPS)
 

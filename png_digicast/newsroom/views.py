@@ -1,5 +1,15 @@
 import logging
 
+from django.conf import settings
+from django.core.mail import send_mail
+from django.core.paginator import Paginator
+from django.db.models import F
+from django.http import Http404, HttpResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.views.decorators.cache import cache_page
+from django.views.decorators.http import require_GET
+
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView
@@ -12,23 +22,27 @@ from .forms import (
     ServiceInquiryForm,
     SignUpForm,
 )
-
-from django.conf import settings
-from django.core.mail import send_mail
-from django.core.paginator import Paginator
-from django.db.models import F
-from django.http import Http404, HttpResponse
-from django.shortcuts import get_object_or_404, redirect, render
-from django.urls import reverse
-from django.views.decorators.cache import cache_page
-from django.views.decorators.http import require_GET
-
-from .models import AdBanner, Article, Category, LiveBroadcast, LiveUpdate, ServiceInquiry
+from .models import (
+    PROVINCE_REGION,
+    AdBanner,
+    Article,
+    Category,
+    LiveBroadcast,
+    LiveUpdate,
+    Province,
+    Region,
+    ServiceInquiry,
+    YouTubeVideo,
+    provinces_in,
+)
 from .utils import whatsapp_link
+from .youtube import maybe_auto_sync
 
 logger = logging.getLogger(__name__)
 
 TECH_BLOG_SLUG = "tech-ict-blog"
+SPORTS_CULTURE_SLUG = "sports-culture"
+REGION_SLUGS = {value.lower(): value for value in Region.values}
 SESSION_SUCCESS_KEY = "digicast_form_success"
 
 
@@ -147,11 +161,20 @@ def home(request):
     )
     latest_updates = broadcast.updates.all()[:3] if broadcast else LiveUpdate.objects.none()
 
+    maybe_auto_sync()
+    around_png = (
+        published.exclude(pk__in=used_ids)
+        .exclude(region="")
+        .exclude(province=Province.MOROBE)[:4]
+    )
+
     context = {
         "lead": lead,
         "secondary": secondary,
         "briefs": briefs,
         "more_stories": more_stories,
+        "around_png": around_png,
+        "latest_videos": YouTubeVideo.objects.published().filter(is_short=False).order_by("-published_at")[:4],
         "sidebar_ad": _running_ad(AdBanner.Placement.SIDEBAR),
         "broadcast": broadcast,
         "latest_updates": latest_updates,
@@ -231,7 +254,7 @@ def live_hub(request):
         .exclude(pk=getattr(broadcast, "pk", None))
         .order_by("-scheduled_time", "-created_at")[:4],
         "replays": Article.objects.published()
-        .filter(category__slug="community-events")
+        .filter(category__slug=SPORTS_CULTURE_SLUG)
         .select_related("category")[:3],
         "form": form,
         "success": _pop_success(request),
@@ -299,6 +322,78 @@ def contact(request):
     return render(request, "newsroom/contact.html", {"form": form, "success": _pop_success(request)})
 
 
+def regional_index(request):
+    published = Article.objects.published().select_related("category")
+    regions = []
+    for value, label in Region.choices:
+        stories = list(published.filter(region=value)[:4])
+        regions.append(
+            {
+                "value": value,
+                "slug": value.lower(),
+                "label": label,
+                "lead": stories[0] if stories else None,
+                "more": stories[1:],
+                "provinces": provinces_in(value),
+            }
+        )
+    context = {
+        "regions": regions,
+        "national": published.filter(category__slug="png-national")[:5],
+        "sidebar_ad": _running_ad(AdBanner.Placement.SIDEBAR),
+    }
+    return render(request, "newsroom/regional_index.html", context)
+
+
+def regional_list(request, region_slug):
+    region = REGION_SLUGS.get(region_slug)
+    if not region:
+        raise Http404("Unknown region.")
+    province = request.GET.get("province", "").upper()
+    if province and PROVINCE_REGION.get(province) != region:
+        province = ""
+
+    articles = Article.objects.published().filter(region=region).select_related("category")
+    if province:
+        articles = articles.filter(province=province)
+    page_obj = Paginator(articles, 10).get_page(request.GET.get("page"))
+
+    context = {
+        "region_value": region,
+        "region_slug": region_slug,
+        "region_label": Region(region).label,
+        "provinces": provinces_in(region),
+        "province": province,
+        "province_label": Province(province).label if province else "",
+        "page_obj": page_obj,
+        "articles": page_obj.object_list,
+        "other_regions": [(v.lower(), l) for v, l in Region.choices if v != region],
+        "sidebar_ad": _running_ad(AdBanner.Placement.SIDEBAR),
+    }
+    return render(request, "newsroom/regional_list.html", context)
+
+
+def videos(request):
+    maybe_auto_sync()
+    library = YouTubeVideo.objects.published().select_related("category")
+    show_shorts = request.GET.get("type") == "shorts"
+    library = library.filter(is_short=show_shorts)
+
+    featured = library.filter(is_featured=True).first() or library.first()
+    remaining = library.exclude(pk=featured.pk) if featured else library
+    page_obj = Paginator(remaining.order_by("-published_at"), 12).get_page(request.GET.get("page"))
+
+    context = {
+        "featured": featured,
+        "page_obj": page_obj,
+        "video_list": page_obj.object_list,
+        "show_shorts": show_shorts,
+        "has_shorts": YouTubeVideo.objects.published().filter(is_short=True).exists(),
+        "channel_url": settings.SITE_YOUTUBE_URL,
+    }
+    return render(request, "newsroom/videos.html", context)
+
+
 def ad_click(request, pk):
     """Count a click on an ad, then send the visitor to the advertiser."""
     ad = get_object_or_404(AdBanner, pk=pk)
@@ -327,6 +422,7 @@ def robots_txt(request):
 def page_not_found(request, exception):
     latest = Article.objects.published().select_related("category")[:5]
     return render(request, "404.html", {"latest": latest}, status=404)
+
 
 # ---------------------------------------------------------------------------
 # Accounts
@@ -359,18 +455,3 @@ def account(request):
     if request.user.email:
         inquiries = ServiceInquiry.objects.filter(email__iexact=request.user.email)[:20]
     return render(request, "newsroom/account.html", {"inquiries": inquiries})
-
-def sw_killswitch(request):
-    js = (
-        "self.addEventListener('install', () => self.skipWaiting());\n"
-        "self.addEventListener('activate', (e) => {\n"
-        "  e.waitUntil((async () => {\n"
-        "    for (const k of await caches.keys()) await caches.delete(k);\n"
-        "    await self.registration.unregister();\n"
-        "    for (const c of await self.clients.matchAll()) c.navigate(c.url);\n"
-        "  })());\n"
-        "});\n"
-    )
-    response = HttpResponse(js, content_type="application/javascript")
-    response["Cache-Control"] = "no-store"
-    return response

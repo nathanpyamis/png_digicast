@@ -13,13 +13,24 @@ from django.utils import timezone
 
 from newsroom.models import AdBanner, Article, Category, LiveBroadcast, LiveUpdate
 
+# (name, slug, display_order, description, show_in_nav)
 CATEGORIES = [
-    ("Lae & Morobe", "lae-morobe", 1, "Breaking news and community reporting from Lae city and Morobe's nine districts."),
-    ("Lae Business", "lae-business", 2, "Trade, logistics, ports and SMEs driving Morobe's economy."),
-    ("Tech & ICT Blog", "tech-ict-blog", 3, "Practical guides on Starlink, solar, networks and digital tools for PNG."),
-    ("Community & Events", "community-events", 4, "Sports, culture, church and youth events — with live coverage and replays."),
-    ("Education", "education", 5, "Schools, Unitech, training and the people shaping learning in Morobe."),
+    ("Lae & Morobe", "lae-morobe", 1, "Breaking news and community reporting from Lae city and Morobe's nine districts.", True),
+    ("PNG National", "png-national", 2, "Government, policy and stories that matter to every Papua New Guinean.", True),
+    ("Starlink & ICT", "starlink-ict", 3, "Satellite internet, networks and connectivity news from across PNG.", True),
+    ("Solar Power", "solar-power", 4, "Off-grid energy, solar backup and power reliability for homes, schools and clinics.", True),
+    ("Tech & ICT Blog", "tech-ict-blog", 5, "Practical guides on Starlink, solar, networks and digital tools for PNG.", True),
+    ("Business", "business", 6, "Trade, logistics, agriculture and SMEs driving PNG's economy.", True),
+    ("Sports & Culture", "sports-culture", 7, "Sports, culture, church and youth events — with live coverage and replays.", True),
+    ("Education", "education", 8, "Schools, universities, training and the people shaping learning in PNG.", False),
 ]
+
+# Earlier versions of the seed used these slugs; they are renamed in place so
+# existing stories keep their category.
+CATEGORY_RENAMES = {
+    "lae-business": "business",
+    "community-events": "sports-culture",
+}
 
 
 def p(*paragraphs):
@@ -30,6 +41,7 @@ ARTICLES = [
     {
         "title": "Morobe Provincial Administration Pushes Rural Digital Connectivity Across Markham and Huon Gulf",
         "category": "lae-morobe",
+        "province": "MOROBE",
         "kicker": "Breaking • Lae City",
         "summary": "New satellite internet and solar power deployments are bridging communication gaps for remote schools, aid posts, and district stations outside Lae city.",
         "image_caption": "Field engineers testing high-speed satellite links in Morobe Province. (Photo: PNG Digicast Media)",
@@ -53,7 +65,8 @@ ARTICLES = [
     },
     {
         "title": "Lae Port Logistics Operators Upgrade Fleet Tracking Ahead of 2027 Trade Surge",
-        "category": "lae-business",
+        "category": "business",
+        "province": "MOROBE",
         "kicker": "Lae Business",
         "summary": "Local transport firms along the Highlands Highway are adopting real-time GPS and wireless telemetry systems to improve cargo security.",
         "hours_ago": 3,
@@ -66,8 +79,9 @@ ARTICLES = [
     },
     {
         "title": "Full Replay: Morobe Cultural & Youth Sports Tournament Draws Record Crowds in Lae",
-        "category": "community-events",
-        "kicker": "Community & Events",
+        "category": "sports-culture",
+        "province": "MOROBE",
+        "kicker": "Sports & Culture",
         "summary": "Watch highlights and interviews from our multi-camera field broadcast team at Sir Ignatius Kilage Stadium.",
         "hours_ago": 5,
         "body": p(
@@ -101,6 +115,7 @@ ARTICLES = [
     {
         "title": "Unitech Students Showcase Renewable Microgrid Prototypes in Lae",
         "category": "education",
+        "province": "MOROBE",
         "kicker": "Education",
         "summary": "Engineering students presented small-scale solar microgrid designs aimed at powering village schools and health centres.",
         "hours_ago": 26,
@@ -130,6 +145,7 @@ ARTICLES = [
     {
         "title": "Lae City Authority Announces Night-Market Safety Upgrades at Eriku",
         "category": "lae-morobe",
+        "province": "MOROBE",
         "kicker": "Lae City",
         "summary": "New lighting and camera coverage aims to make evening trading safer for vendors and shoppers.",
         "hours_ago": 34,
@@ -141,7 +157,8 @@ ARTICLES = [
     },
     {
         "title": "Bulolo Coffee Growers Use WhatsApp Groups to Track Prices and Buyers",
-        "category": "lae-business",
+        "category": "business",
+        "province": "MOROBE",
         "kicker": "Agriculture",
         "summary": "Smallholders say sharing daily prices on their phones has helped them negotiate better deals at the roadside and in Lae.",
         "hours_ago": 50,
@@ -154,6 +171,7 @@ ARTICLES = [
     {
         "title": "Huon Gulf Secondary Schools Begin Online Exam Registration Trial",
         "category": "education",
+        "province": "MOROBE",
         "kicker": "Education",
         "summary": "A pilot lets school administrators register Grade 10 and 12 candidates online instead of travelling to Lae.",
         "hours_ago": 72,
@@ -164,8 +182,9 @@ ARTICLES = [
     },
     {
         "title": "Church Youth Rally in Lae to Be Streamed Live Across Morobe",
-        "category": "community-events",
-        "kicker": "Community & Events",
+        "category": "sports-culture",
+        "province": "MOROBE",
+        "kicker": "Sports & Culture",
         "summary": "Organisers say the livestream will let families in remote districts join the weekend programme.",
         "hours_ago": 80,
         "body": p(
@@ -175,8 +194,8 @@ ARTICLES = [
     },
     {
         "title": "Choosing the Right Lithium Battery for a Rural Clinic Solar System",
-        "category": "tech-ict-blog",
-        "kicker": "Tech & ICT Blog",
+        "category": "solar-power",
+        "kicker": "Solar Power",
         "summary": "Capacity, cycle life and heat tolerance matter more than headline price. A plain-language checklist for health facility managers.",
         "hours_ago": 110,
         "body": p(
@@ -185,6 +204,106 @@ ARTICLES = [
         + "<h2>Checklist</h2>"
         + "<ul><li>Usable capacity (kWh) at your expected depth of discharge</li><li>Rated cycle life and warranty terms</li><li>Operating temperature range</li><li>Built-in battery management and monitoring</li><li>Local support for replacement and servicing</li></ul>"
         + p("Get these right and the vaccine fridge, lights and radio stay on when the grid or generator doesn't."),
+    },
+    {
+        "title": "National Government Outlines Rural Broadband Priorities for 2027",
+        "category": "png-national",
+        "kicker": "PNG National",
+        "summary": "Officials say schools, health centres and district offices will be first in line as new connectivity funding is rolled out province by province.",
+        "province": "NCD",
+        "hours_ago": 7,
+        "body": p(
+            "The National Government has outlined its priorities for expanding broadband to rural communities in 2027, saying schools, health centres and district administration offices will be connected first.",
+            "Officials in Port Moresby said provinces would be asked to nominate sites, with a mix of satellite, fibre and wireless links depending on terrain.",
+            "Provincial administrations, including Morobe, have already begun their own deployments, and officials said national and provincial programs would be coordinated to avoid duplication.",
+        ),
+    },
+    {
+        "title": "Madang Lodges Turn to Starlink as Tourism Bookings Recover",
+        "category": "starlink-ict",
+        "kicker": "Starlink & ICT",
+        "summary": "Operators along the north coast say reliable guest Wi-Fi is now expected by visitors and has become essential for online bookings.",
+        "province": "MADANG",
+        "hours_ago": 12,
+        "body": p(
+            "Lodge and guesthouse operators around Madang say satellite internet has changed how they run their businesses, from taking bookings online to processing card payments on site.",
+            "Owners told PNG Digicast Media that guests now ask about Wi-Fi before they ask about meals, and that a dependable connection has helped them compete with larger hotels.",
+            "Several operators have paired their connections with solar backup so the network stays up when the grid fails.",
+        ),
+    },
+    {
+        "title": "Mt Hagen Market Vendors Adopt Mobile Money for Fresh Produce Sales",
+        "category": "business",
+        "kicker": "Highlands Business",
+        "summary": "Vendors at the main market say digital payments are reducing the risk of carrying cash and helping them keep simple sales records.",
+        "province": "WESTERN_HIGHLANDS",
+        "hours_ago": 20,
+        "body": p(
+            "Fresh produce vendors at the Mt Hagen market are increasingly accepting mobile money, saying it reduces the risk of carrying large amounts of cash home.",
+            "Some vendors said seeing their sales on their phones has helped them understand which days and products earn the most.",
+            "Market organisers said more awareness and better network coverage would encourage others to take it up.",
+        ),
+    },
+    {
+        "title": "Kokopo Hosts Inter-Provincial Youth Rugby League Carnival",
+        "category": "sports-culture",
+        "kicker": "Sports & Culture",
+        "summary": "Teams from across the New Guinea Islands competed over three days, with organisers praising strong crowds and community support.",
+        "province": "EAST_NEW_BRITAIN",
+        "hours_ago": 40,
+        "body": p(
+            "Young players from across the New Guinea Islands competed in a three-day rugby league carnival in Kokopo, with large crowds turning out for the finals.",
+            "Organisers thanked volunteers, sponsors and local leaders, and said the carnival gives young players a pathway into representative football.",
+        ),
+    },
+    {
+        "title": "Solar Kits Keep Vaccine Fridges Running at Enga Health Centres",
+        "category": "solar-power",
+        "kicker": "Solar Power",
+        "summary": "Health workers say reliable solar power has reduced vaccine losses and allowed clinics to stay open after dark.",
+        "province": "ENGA",
+        "hours_ago": 60,
+        "body": p(
+            "Health centres in Enga Province are using solar power systems to keep vaccine fridges running, after years of unreliable generator fuel supplies.",
+            "Health workers said the systems also power lights for night deliveries and radios for calling ahead to referral hospitals.",
+            "Provincial health officials said maintenance training for local staff is key to keeping the systems working long-term.",
+        ),
+    },
+    {
+        "title": "Alotau Schools Begin Digital Library Pilot in Milne Bay",
+        "category": "education",
+        "kicker": "Education",
+        "summary": "Offline digital libraries loaded with textbooks and reading material are being trialled in several schools.",
+        "province": "MILNE_BAY",
+        "hours_ago": 90,
+        "body": p(
+            "Several schools in and around Alotau have begun trialling offline digital libraries, giving students access to textbooks and reading material on tablets without needing an internet connection.",
+            "Teachers said the content is updated when a connection is available, so students in remote areas are not left behind.",
+        ),
+    },
+    {
+        "title": "Bougainville Cocoa Cooperatives Track Exports With Shared Data Platform",
+        "category": "business",
+        "kicker": "Islands Business",
+        "summary": "Cooperatives say shared records are helping them meet buyer quality requirements and negotiate better prices.",
+        "province": "BOUGAINVILLE",
+        "hours_ago": 100,
+        "body": p(
+            "Cocoa cooperatives in the Autonomous Region of Bougainville are using a shared data platform to record harvests, fermentation and quality checks.",
+            "Cooperative leaders said buyers increasingly want proof of quality and origin, and better records have strengthened their position in price negotiations.",
+        ),
+    },
+    {
+        "title": "Goroka Students Build Low-Cost Weather Stations for Coffee Farmers",
+        "category": "starlink-ict",
+        "kicker": "Starlink & ICT",
+        "summary": "Students say rainfall and temperature data could help farmers time picking and drying.",
+        "province": "EASTERN_HIGHLANDS",
+        "hours_ago": 130,
+        "body": p(
+            "Students in Goroka have built low-cost weather stations that send rainfall and temperature readings to a simple online dashboard.",
+            "They say the data could help coffee farmers in the Eastern Highlands plan picking and drying around the weather.",
+        ),
     },
 ]
 
@@ -218,11 +337,20 @@ class Command(BaseCommand):
 
         now = timezone.now()
 
+        for old_slug, new_slug in CATEGORY_RENAMES.items():
+            if not Category.objects.filter(slug=new_slug).exists():
+                Category.objects.filter(slug=old_slug).update(slug=new_slug)
+
         categories = {}
-        for name, slug, order, description in CATEGORIES:
+        for name, slug, order, description, show_in_nav in CATEGORIES:
             category, _ = Category.objects.update_or_create(
                 slug=slug,
-                defaults={"name": name, "display_order": order, "description": description, "show_in_nav": True},
+                defaults={
+                    "name": name,
+                    "display_order": order,
+                    "description": description,
+                    "show_in_nav": show_in_nav,
+                },
             )
             categories[slug] = category
         self.stdout.write(f"Categories: {len(categories)}")
@@ -232,7 +360,7 @@ class Command(BaseCommand):
             data = dict(data)
             hours_ago = data.pop("hours_ago")
             category = categories[data.pop("category")]
-            _, created = Article.objects.get_or_create(
+            article, created = Article.objects.get_or_create(
                 title=data["title"],
                 defaults={
                     **data,
@@ -242,6 +370,17 @@ class Command(BaseCommand):
                 },
             )
             created_articles += int(created)
+            if not created:
+                # Bring stories from older seeds up to date (province / new category).
+                changed = False
+                if data.get("province") and not article.province:
+                    article.province = data["province"]
+                    changed = True
+                if article.category_id != category.pk:
+                    article.category = category
+                    changed = True
+                if changed:
+                    article.save()
         self.stdout.write(f"Articles created: {created_articles} (total {Article.objects.count()})")
 
         broadcast, created = LiveBroadcast.objects.get_or_create(

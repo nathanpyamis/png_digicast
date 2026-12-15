@@ -56,6 +56,7 @@
 
       <div class="article-byline">
         <div class="meta">
+          {% if article.province %}<a href="{% url 'newsroom:regional_list' article.region|lower %}?province={{ article.province }}"><strong>{{ article.get_province_display }}</strong></a> &bull; {% elif article.region %}<a href="{% url 'newsroom:regional_list' article.region|lower %}"><strong>{{ article.get_region_display }}</strong></a> &bull; {% endif %}
           By <strong>{{ article.author_name }}</strong> &bull;
           <time datetime="{{ article.published_at|date:'c' }}">{{ article.published_at|date:"j F Y, g:i A" }}</time> &bull;
           {{ article.read_time_minutes }} Min Read

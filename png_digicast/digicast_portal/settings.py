@@ -223,3 +223,33 @@ LOGIN_URL = "newsroom:login"
 LOGIN_REDIRECT_URL = "newsroom:account"
 LOGOUT_REDIRECT_URL = "newsroom:home"
 ALLOW_PUBLIC_SIGNUP = env_bool("ALLOW_PUBLIC_SIGNUP", True)
+
+# ---------------------------------------------------------------------------
+# YouTube channel (live stream + video library)
+# ---------------------------------------------------------------------------
+# Channel ID starts with "UC". Find it at youtube.com/account_advanced.
+YOUTUBE_CHANNEL_ID = os.environ.get("YOUTUBE_CHANNEL_ID", "").strip()
+# Optional: only needed for `sync_youtube --all` (full upload history).
+YOUTUBE_API_KEY = os.environ.get("YOUTUBE_API_KEY", "").strip()
+# Re-sync the latest videos at most this often, triggered by visits. 0 = off (use cron instead).
+YOUTUBE_AUTO_SYNC_MINUTES = int(os.environ.get("YOUTUBE_AUTO_SYNC_MINUTES", "30"))
+
+# ---------------------------------------------------------------------------
+# Main navigation — order of the scrollable category bar.
+# type: "home" | "category" (needs slug) | "page" (needs url name) | "url" (needs url)
+# Category items are skipped automatically if that category doesn't exist.
+# ---------------------------------------------------------------------------
+NAV_LAYOUT = [
+    {"type": "home", "label": "Top News"},
+    {"type": "category", "slug": "lae-morobe"},
+    {"type": "category", "slug": "png-national"},
+    {"type": "page", "name": "newsroom:regional", "label": "Regions"},
+    {"type": "page", "name": "newsroom:live_hub", "label": "Live Coverage", "live": True},
+    {"type": "page", "name": "newsroom:videos", "label": "Videos"},
+    {"type": "category", "slug": "starlink-ict"},
+    {"type": "category", "slug": "solar-power"},
+    {"type": "category", "slug": "tech-ict-blog", "label": "Tech Blog"},
+    {"type": "category", "slug": "business"},
+    {"type": "category", "slug": "sports-culture"},
+    {"type": "page", "name": "newsroom:advertise", "label": "Advertise"},
+]
