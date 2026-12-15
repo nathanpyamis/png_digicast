@@ -359,3 +359,18 @@ def account(request):
     if request.user.email:
         inquiries = ServiceInquiry.objects.filter(email__iexact=request.user.email)[:20]
     return render(request, "newsroom/account.html", {"inquiries": inquiries})
+
+def sw_killswitch(request):
+    js = (
+        "self.addEventListener('install', () => self.skipWaiting());\n"
+        "self.addEventListener('activate', (e) => {\n"
+        "  e.waitUntil((async () => {\n"
+        "    for (const k of await caches.keys()) await caches.delete(k);\n"
+        "    await self.registration.unregister();\n"
+        "    for (const c of await self.clients.matchAll()) c.navigate(c.url);\n"
+        "  })());\n"
+        "});\n"
+    )
+    response = HttpResponse(js, content_type="application/javascript")
+    response["Cache-Control"] = "no-store"
+    return response
