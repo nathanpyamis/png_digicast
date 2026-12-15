@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block content %}
+  <!-- ================= HERO 3-COLUMN EDITORIAL GRID ================= -->
+  <section id="top-news" class="hero-grid" aria-label="Top news">
+    <!-- Column 1: Lead Story -->
+    <article class="col-divider">
+      {% if lead %}
+        <span class="kicker">{{ lead.display_kicker }}</span>
+        <a href="{{ lead.get_absolute_url }}">
+          <h2 class="lead-title headline-link">{{ lead.title }}</h2>
+        </a>
+        <p class="lead-summary">{{ lead.summary }}</p>
+        <a href="{{ lead.get_absolute_url }}" tabindex="-1" aria-hidden="true">
+          {% include "partials/article_image.html" with article=lead css_class="lead-img" placeholder_class="lead-img-placeholder" placeholder_text="[Lead News Photo — 16:9 WebP Compressed for Low Mobile Data]" eager=True %}
+        </a>
+        {% if lead.image_caption %}<p class="caption">{{ lead.image_caption }}</p>{% endif %}
+        <div class="meta">By {{ lead.author_name }} &bull; {{ lead.published_at|naturaltime }}</div>
+      {% else %}
+        <span class="kicker">Newsroom</span>
+        <h2 class="lead-title">No stories published yet</h2>
+        <p class="lead-summary">Add articles in the newsroom admin, or run <code>python manage.py seed_digicast</code> to load sample Lae &amp; Morobe stories.</p>
+      {% endif %}
+    </article>
+
+    <!-- Column 2: Secondary Stories -->
+    <div class="col-divider">
+      {% for story in secondary %}
+        <article class="mid-story">
+          <span class="kicker{% if not story.is_breaking %} kicker-blue{% endif %}">{{ story.display_kicker }}</span>
+          <a href="{{ story.get_absolute_url }}">
+            <h3 class="mid-title headline-link">{{ story.title }}</h3>
+          </a>
+          <p class="mid-excerpt">{{ story.summary|truncatewords:32 }}</p>
+          <div class="meta">{{ story.published_at|naturaltime }}</div>
+        </article>
+      {% empty %}
+        <article class="mid-story">
+          <p class="mid-excerpt">More Lae &amp; Morobe stories will appear here as the newsroom publishes them.</p>
+        </article>
+      {% endfor %}
+    </div>
+
+    <!-- Column 3: Tech Briefs & Sidebar Sponsor -->
+    <div>
+      {% for brief in briefs %}
+        <article class="brief-item"{% if forloop.first and brief.category.slug == 'tech-ict-blog' %} id="tech-blog"{% endif %}>
+          <span class="kicker{% if not brief.is_sponsored %} kicker-blue{% endif %}">{% if brief.is_sponsored %}Sponsored Feature{% else %}{{ brief.kicker|default:brief.category.name }}{% endif %}</span>
+          <a href="{{ brief.get_absolute_url }}">
+            <h4 class="brief-title headline-link">{{ brief.title }}</h4>
+          </a>
+          <div class="meta">
+            {% if brief.is_sponsored %}Sponsored &bull; {{ brief.sponsor_name }}
+            {% elif brief.category.slug == 'tech-ict-blog' %}{{ brief.read_time_minutes }} Min Read
+            {% else %}{{ brief.published_at|naturaltime }}{% endif %}
+          </div>
+        </article>
+      {% endfor %}
+
+      {% include "partials/sidebar_ad.html" %}
+    </div>
+  </section>
+
+  <!-- ================= LIVE COVERAGE HUB ================= -->
+  <section id="live-coverage">
+    <div class="section-header">
+      <h2>&#9679; Live Coverage &amp; Broadcast Stream</h2>
+      <a href="{% url 'newsroom:live_hub' %}#inquiry-form">Book Broadcast Crew &rarr;</a>
+    </div>
+
+    <div class="live-hub">
+      <div>
+        <div class="embed-frame">
+          {% if broadcast and broadcast.is_live_now and broadcast.embed_src %}
+            <iframe src="{{ broadcast.embed_src }}" title="{{ broadcast.title }}" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+          {% else %}
+            <div class="video-placeholder">
+              {% if broadcast %}
+                <span class="badge">{% if broadcast.is_live_now %}Live Now{% elif broadcast.scheduled_time %}Up Next{% else %}Replay{% endif %}</span>
+                <strong>{{ broadcast.title }}</strong>
+                <p>{% if broadcast.scheduled_time and not broadcast.is_live_now %}Scheduled for {{ broadcast.scheduled_time|date:"l j F, g:i A" }} (Lae time).{% else %}{{ broadcast.description|truncatewords:28 }}{% endif %}</p>
+                <a href="{% url 'newsroom:live_hub' %}" class="btn-solid is-live">Open Live Hub</a>
+              {% else %}
+                <span class="badge">Live Embed Container</span>
+                <strong>YouTube / Facebook Live Player Area</strong>
+                <p>The player appears here automatically when the newsroom switches a broadcast to “Live now”.</p>
+              {% endif %}
+            </div>
+          {% endif %}
+        </div>
+        <p class="live-sponsor-note">
+          {% if broadcast and broadcast.sponsor_name %}
+            This livestream is brought to you by
+            {% if broadcast.sponsor_link %}<a href="{{ broadcast.sponsor_link }}" target="_blank" rel="sponsored noopener" style="text-decoration: underline;"><em>{{ broadcast.sponsor_name }}</em></a>{% else %}<em>{{ broadcast.sponsor_name }}</em>{% endif %}.
+          {% else %}
+            Want your brand on our next livestream? <a href="{% url 'newsroom:advertise' %}?package=Livestream+Sponsorship#inquiry-form" style="text-decoration: underline;">Sponsor a broadcast</a>.
+          {% endif %}
+          Want live multi-camera coverage for your conference, church event, or sports tournament in Lae? <a href="{% url 'newsroom:live_hub' %}#inquiry-form" style="text-decoration: underline;">Book our production crew</a>.
+        </p>
+      </div>
+
+      <div class="live-feed-box">
+        <h3>Live Desk Updates</h3>
+        <ul class="live-update-list">
+          {% for update in latest_updates %}
+            <li>
+              <span class="live-time">{{ update.timestamp_label }}</span>
+              <strong>{{ update.headline }}</strong>{% if update.content %} — {{ update.content|truncatewords:26 }}{% endif %}
+            </li>
+          {% empty %}
+            <li>
+              <span class="live-time">Community Desk</span>
+              Submit your community announcement, press release, or event schedule to <strong>{{ SITE_EMAIL }}</strong>.
+            </li>
+          {% endfor %}
+        </ul>
+        <a href="{% url 'newsroom:live_hub' %}" class="btn-outline">Full live timeline &rarr;</a>
+      </div>
+    </div>
+  </section>
+
+  {% if more_stories %}
+  <!-- ================= MORE STORIES ================= -->
+  <section aria-label="More stories">
+    <div class="section-header">
+      <h2>More From the Newsroom</h2>
+      {% if nav_categories %}<a href="{{ nav_categories.0.get_absolute_url }}">All {{ nav_categories.0.name }} &rarr;</a>{% endif %}
+    </div>
+    <div class="story-strip">
+      {% for story in more_stories %}
+        <article>
+          <a href="{{ story.get_absolute_url }}" tabindex="-1" aria-hidden="true">
+            {% include "partials/article_image.html" with article=story css_class="thumb-img" %}
+          </a>
+          <span class="kicker{% if not story.is_breaking %} kicker-blue{% endif %}">{{ story.display_kicker }}</span>
+          <a href="{{ story.get_absolute_url }}"><h3 class="mid-title headline-link">{{ story.title }}</h3></a>
+          <div class="meta">{% if story.is_sponsored %}Sponsored &bull; {% endif %}{{ story.published_at|naturaltime }}</div>
+        </article>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  <!-- ================= ICT SOLUTIONS & SERVICES ================= -->
+  <section id="ict-services">
+    <div class="section-header">
+      <h2>Digicast ICT Solutions &amp; Engineering Services</h2>
+      <a href="{% url 'newsroom:services' %}#inquiry-form">Request a Site Quote &rarr;</a>
+    </div>
+
+    <div class="three-col-grid">
+      <article class="card-col">
+        <span class="kicker kicker-blue">Connectivity</span>
+        <h3 class="mid-title">Starlink &amp; Enterprise Wi-Fi Installations</h3>
+        <p class="mid-excerpt">Complete hardware supply, secure rooftop mounting, point-to-point wireless bridges, and network configuration for offices, lodges, and schools across Morobe.</p>
+        <a href="{% url 'newsroom:services' %}?service=STARLINK_WIFI#inquiry-form" class="service-cta">Request Installation Quote &rarr;</a>
+      </article>
+
+      <article class="card-col">
+        <span class="kicker kicker-blue">Off-Grid Power</span>
+        <h3 class="mid-title">Solar Power Systems for Rural Sites</h3>
+        <p class="mid-excerpt">Reliable solar panel and lithium battery backup systems engineered to keep your internet, security cameras, and computers running 24/7 during PNG Power outages.</p>
+        <a href="{% url 'newsroom:services' %}?service=SOLAR_BACKUP#inquiry-form" class="service-cta">View Solar Packages &rarr;</a>
+      </article>
+
+      <article class="card-col">
+        <span class="kicker kicker-blue">Media &amp; Web</span>
+        <h3 class="mid-title">Livestream Production &amp; Web Development</h3>
+        <p class="mid-excerpt">Multi-camera event broadcasting, promotional video production, and fast mobile-friendly websites tailored for Papua New Guinea businesses and institutions.</p>
+        <a href="{% url 'newsroom:services' %}?service=LIVE_EVENT_COVERAGE#inquiry-form" class="service-cta">Book Media Team &rarr;</a>
+      </article>
+    </div>
+  </section>
+{% endblock %}

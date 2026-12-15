@@ -1,0 +1,157 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}PNG Digicast Media — Lae News, Live Coverage &amp; ICT Solutions{% endblock %}</title>
+  <meta name="description" content="{% block meta_description %}Independent Lae and Morobe news, live event broadcasting, and Starlink, solar and ICT solutions from PNG Digicast Media.{% endblock %}" />
+  <link rel="canonical" href="{{ request.build_absolute_uri }}" />
+  <meta property="og:site_name" content="{{ SITE_NAME }}" />
+  {% block og_tags %}
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="PNG Digicast Media — Lae News, Live Coverage &amp; ICT Solutions" />
+  <meta property="og:description" content="Independent Lae and Morobe news, live event broadcasting, and Starlink &amp; solar ICT solutions." />
+  <meta property="og:url" content="{{ request.build_absolute_uri }}" />
+  <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'img/og-default.png' %}" />
+  <meta name="twitter:card" content="summary_large_image" />
+  {% endblock %}
+  <meta name="theme-color" content="#0F172A" />
+  <link rel="icon" href="{% static 'img/favicon.svg' %}" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="{% static 'img/apple-touch-icon.png' %}" />
+  <link rel="stylesheet" href="{% static 'css/editorial.css' %}" />
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <div class="container">
+    <!-- TOP UTILITY BAR -->
+    <div class="utility-bar">
+      <div class="utility-left">{{ lae_today|date:"l, F j, Y" }} &nbsp;|&nbsp; Lae, Morobe Province, PNG</div>
+      <div class="utility-right">
+        {% if site_is_live %}
+          <a href="{% url 'newsroom:live_hub' %}" class="btn-live" title="{{ site_live_broadcast.title }}"><span class="live-dot"></span> Live Coverage</a>
+        {% else %}
+          <a href="{% url 'newsroom:live_hub' %}" class="btn-live is-offline"><span class="live-dot"></span> Live Hub</a>
+        {% endif %}
+        {% if user.is_authenticated %}
+          <a href="{% url 'newsroom:account' %}" class="utility-contact">{{ user.first_name|default:user.username }}</a>
+          {% if user.is_staff %}<a href="{% url 'admin:index' %}" class="utility-contact">Newsroom</a>{% endif %}
+          <form method="post" action="{% url 'newsroom:logout' %}" class="inline-form">
+            {% csrf_token %}
+            <button type="submit" class="btn-link">Log out</button>
+          </form>
+        {% else %}
+          <a href="{% url 'newsroom:login' %}{% if request.path != '/login/' %}?next={{ request.path|urlencode }}{% endif %}" class="utility-contact">Log in</a>
+        {% endif %}
+        <a href="{% url 'newsroom:services' %}#inquiry-form" class="btn-ict">Book ICT / Starlink</a>
+      </div>
+    </div>
+
+    <!-- EDITORIAL MASTHEAD -->
+    <header class="masthead">
+      <div class="masthead-kicker">Morobe's Independent Digital Broadcaster &amp; ICT Hub</div>
+      <a href="{% url 'newsroom:home' %}" class="masthead-brand" aria-label="PNG Digicast Media — home">
+        {% if request.path == '/' %}<h1>{% else %}<div class="masthead-title">{% endif %}
+          <img src="{% static 'img/pngdm-logo.svg' %}" alt="PNG Digicast Media (PNGDM)" class="masthead-logo" width="400" height="120" fetchpriority="high" />
+          <span class="visually-hidden">PNG Digicast Media</span>
+        {% if request.path == '/' %}</h1>{% else %}</div>{% endif %}
+      </a>
+      <div class="masthead-sub">News &bull; Live Event Broadcasting &bull; Starlink &amp; Rural Connectivity</div>
+    </header>
+
+    <!-- NAVIGATION BAR -->
+    {% with path=request.path %}
+    <nav class="nav-bar" aria-label="Main Navigation">
+      <a href="{% url 'newsroom:home' %}" {% if path == '/' %}class="is-active" aria-current="page"{% endif %}>Top News</a>
+      {% for cat in nav_categories %}
+        <a href="{{ cat.get_absolute_url }}" {% if path == cat.get_absolute_url %}class="is-active" aria-current="page"{% endif %}>{{ cat.name }}</a>
+      {% endfor %}
+      <a href="{% url 'newsroom:live_hub' %}" class="{% if site_is_live %}nav-live{% endif %}{% if path == '/live/' %} is-active{% endif %}">{% if site_is_live %}&#9679; {% endif %}Live Coverage</a>
+      <a href="{% url 'newsroom:services' %}" {% if path == '/services/' %}class="is-active" aria-current="page"{% endif %}>ICT &amp; Starlink</a>
+      <a href="{% url 'newsroom:advertise' %}" {% if path == '/advertise/' %}class="is-active" aria-current="page"{% endif %}>Advertise</a>
+      <a href="{% url 'newsroom:contact' %}" {% if path == '/contact/' %}class="is-active" aria-current="page"{% endif %}>Send a Tip</a>
+    </nav>
+    {% endwith %}
+  </div>
+
+  <!-- TOP LEADERBOARD ADVERTISEMENT SLOT -->
+  {% block leaderboard %}
+  <div class="ad-slot-leaderboard">
+    <span class="ad-label">Advertisement</span>
+    <div class="ad-box-728">
+      {% if leaderboard_ad %}
+        {% include "partials/ad_creative.html" with ad=leaderboard_ad %}
+      {% else %}
+        <a href="{% url 'newsroom:advertise' %}" class="ad-creative">
+          <strong>YOUR LAE BUSINESS BANNER HERE (728 &times; 90)</strong>
+          <span>Reach thousands of Morobe readers &amp; livestream viewers. Contact: {{ SITE_PHONE_DISPLAY }} &bull; {{ SITE_EMAIL }}</span>
+        </a>
+      {% endif %}
+    </div>
+  </div>
+  {% endblock %}
+
+  <main id="main-content" class="{% block main_class %}container{% endblock %}">
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- ================= FOOTER ================= -->
+  <footer class="container" id="footer-contact">
+    <div class="footer-grid">
+      <div>
+        <div class="footer-brand"><img src="{% static 'img/pngdm-logo.svg' %}" alt="PNG Digicast Media (PNGDM)" class="footer-logo" width="400" height="120" loading="lazy" /></div>
+        <p>Delivering credible local journalism, live event broadcasting, and practical ICT &amp; solar connectivity solutions from Lae to all of Papua New Guinea.</p>
+        <p>
+          <strong>WhatsApp / Call:</strong> <a href="https://wa.me/{{ SITE_WHATSAPP_NUMBER }}" rel="noopener">{{ SITE_PHONE_DISPLAY }}</a><br />
+          <strong>Email:</strong> <a href="mailto:{{ SITE_EMAIL }}">{{ SITE_EMAIL }}</a>
+        </p>
+        <div class="footer-social">
+          <a href="{{ SITE_FACEBOOK_URL }}" rel="noopener" target="_blank">Facebook</a>
+          <a href="{{ SITE_YOUTUBE_URL }}" rel="noopener" target="_blank">YouTube</a>
+        </div>
+      </div>
+
+      <div class="footer-col">
+        <h4>Sections</h4>
+        <ul>
+          <li><a href="{% url 'newsroom:home' %}">Top News</a></li>
+          {% for cat in nav_categories %}
+            <li><a href="{{ cat.get_absolute_url }}">{{ cat.name }}</a></li>
+          {% endfor %}
+          <li><a href="{% url 'newsroom:live_hub' %}">Live Coverage</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h4>ICT Services</h4>
+        <ul>
+          <li><a href="{% url 'newsroom:services' %}?service=STARLINK_WIFI#inquiry-form">Starlink Setup</a></li>
+          <li><a href="{% url 'newsroom:services' %}?service=SOLAR_BACKUP#inquiry-form">Solar Backups</a></li>
+          <li><a href="{% url 'newsroom:services' %}?service=CCTV_NETWORK#inquiry-form">Network &amp; CCTV</a></li>
+          <li><a href="{% url 'newsroom:live_hub' %}#inquiry-form">Event Livestreaming</a></li>
+          <li><a href="{% url 'newsroom:services' %}?service=WEB_DEV#inquiry-form">Web Development</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h4>Advertise</h4>
+        <ul>
+          <li><a href="{% url 'newsroom:advertise' %}#rates">Banner Ad Rates</a></li>
+          <li><a href="{% url 'newsroom:advertise' %}?package=Livestream+Sponsorship#inquiry-form">Livestream Sponsorships</a></li>
+          <li><a href="{% url 'newsroom:advertise' %}?package=Sponsored+Article#inquiry-form">Sponsored Articles</a></li>
+          <li><a href="mailto:{{ SITE_EMAIL }}?subject=Media%20Kit%20Request">Request Media Kit</a></li>
+          <li><a href="{% url 'newsroom:contact' %}">Send a News Tip</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <span>&copy; {{ lae_today|date:"Y" }} PNG Digicast Media. Based in Lae, Morobe Province, Papua New Guinea.</span>
+      <span>Optimized for fast loading on PNG mobile networks.</span>
+    </div>
+  </footer>
+
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

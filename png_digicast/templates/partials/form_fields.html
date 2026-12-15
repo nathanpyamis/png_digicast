@@ -1,0 +1,23 @@
+{% comment %}
+Renders every field of a Django form in the editorial style.
+Usage: {% include "partials/form_fields.html" with form=form %}
+{% endcomment %}
+{% if form.non_field_errors %}
+  <div class="form-errors-summary" role="alert">{{ form.non_field_errors|join:" " }}</div>
+{% elif form.errors %}
+  <div class="form-errors-summary" role="alert">Please check the highlighted fields below.</div>
+{% endif %}
+{% for field in form %}
+  {% if field.name == "website" %}
+    <div class="hp-field" aria-hidden="true">{{ field.label_tag }}{{ field }}</div>
+  {% elif field.is_hidden %}
+    {{ field }}
+  {% else %}
+    <div class="form-field{% if field.errors %} has-error{% endif %}">
+      <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span class="required-mark" aria-hidden="true">*</span>{% endif %}</label>
+      {{ field }}
+      {% if field.help_text %}<div class="form-help">{{ field.help_text }}</div>{% endif %}
+      {% if field.errors %}<ul class="form-error">{% for error in field.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+    </div>
+  {% endif %}
+{% endfor %}

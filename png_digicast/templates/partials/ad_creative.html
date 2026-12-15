@@ -1,0 +1,9 @@
+{% comment %}Renders one AdBanner: image creative if uploaded, otherwise the text fallback.{% endcomment %}
+{% if ad.target_url %}<a href="{{ ad.click_url }}" class="ad-creative" rel="sponsored noopener" target="_blank">{% else %}<div class="ad-creative">{% endif %}
+  {% if ad.banner_image %}
+    <img src="{{ ad.banner_image.url }}" alt="{{ ad.fallback_headline|default:ad.client_name }}" loading="lazy" decoding="async" />
+  {% else %}
+    <strong>{{ ad.fallback_headline|default:ad.client_name }}</strong>
+    {% if ad.fallback_subtext %}<span>{{ ad.fallback_subtext }}</span>{% endif %}
+  {% endif %}
+{% if ad.target_url %}</a>{% else %}</div>{% endif %}
