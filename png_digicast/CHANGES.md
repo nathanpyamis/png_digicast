@@ -1,3 +1,27 @@
+# Update: New navbar + site search
+
+Unzip `png_digicast_navbar_search_update.zip` over your project. **No migration is needed.**
+
+| File | Change |
+|---|---|
+| `templates/base.html` | New sticky navbar (brand, dropdowns, LIVE COVERAGE badge, LIVE, search, Sign In / account menu). Utility bar removed. The masthead now shows on the front page only. Phones keep the scrollable category bar |
+| `static/css/editorial.css` | Navbar, search panel, search results and About page styles (appended at the end) |
+| `static/js/site.js` | Dropdowns (hover, keyboard and tap), search panel ("/" to open, Esc to close) |
+| `newsroom/views.py` | `search` and `about` views. `robots.txt` now disallows `/search/` |
+| `newsroom/urls.py` | `/search/`, `/about/` |
+| `newsroom/context_processors.py` | `nav_section`, `nav_category`, `nav_regions`, `nav_tech_url` for the navbar |
+| `newsroom/sitemaps.py` | Adds `/about/` |
+| `newsroom/templatetags/__init__.py` (new) | |
+| `newsroom/templatetags/search_extras.py` (new) | `highlight` filter |
+| `templates/newsroom/search.html` (new) | Results page |
+| `templates/newsroom/about.html` (new) | About PNGDM |
+| `digicast_portal/settings.py` | "About PNGDM" added to `NAV_LAYOUT` (phone category bar) |
+| `README.md` | Features table |
+
+Restart `runserver` after unzipping, because Django only picks up a new `templatetags` folder on restart.
+
+---
+
 # Update: Live & YouTube, Videos page, Regions, scrollable category bar
 
 This update assumes you already added the login changes. Unzip `png_digicast_update.zip` over your project folder; it contains only the files listed below. If you hand-edited any of the **changed** files, compare them before overwriting.

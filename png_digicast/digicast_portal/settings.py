@@ -50,6 +50,12 @@ if not SECRET_KEY:
 ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1")
 CSRF_TRUSTED_ORIGINS = env_list("DJANGO_CSRF_TRUSTED_ORIGINS", "")
 
+# Render sets RENDER_EXTERNAL_HOSTNAME (e.g. pngdm-web.onrender.com) on every web service.
+RENDER_EXTERNAL_HOSTNAME = os.environ.get("RENDER_EXTERNAL_HOSTNAME", "").strip()
+if RENDER_EXTERNAL_HOSTNAME:
+    ALLOWED_HOSTS.append(RENDER_EXTERNAL_HOSTNAME)
+    CSRF_TRUSTED_ORIGINS.append(f"https://{RENDER_EXTERNAL_HOSTNAME}")
+
 INSTALLED_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",
@@ -252,4 +258,5 @@ NAV_LAYOUT = [
     {"type": "category", "slug": "business"},
     {"type": "category", "slug": "sports-culture"},
     {"type": "page", "name": "newsroom:advertise", "label": "Advertise"},
+    {"type": "page", "name": "newsroom:about", "label": "About PNGDM"},
 ]

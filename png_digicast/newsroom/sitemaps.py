@@ -35,6 +35,7 @@ class StaticViewSitemap(Sitemap):
             "newsroom:services",
             "newsroom:advertise",
             "newsroom:contact",
+            "newsroom:about",
         ]
 
     def location(self, item):

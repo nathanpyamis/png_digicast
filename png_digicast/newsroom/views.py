@@ -1,13 +1,16 @@
 import logging
+from functools import reduce
+from operator import add
 
 from django.conf import settings
 from django.core.mail import send_mail
 from django.core.paginator import Paginator
-from django.db.models import F
+from django.db.models import Case, F, IntegerField, Q, Value, When
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.cache import cache_page
+from django.utils.html import strip_tags
 from django.views.decorators.http import require_GET
 
 from django.contrib.auth import login
@@ -36,6 +39,7 @@ from .models import (
     provinces_in,
 )
 from .utils import whatsapp_link
+from .templatetags.search_extras import search_terms
 from .youtube import maybe_auto_sync
 
 logger = logging.getLogger(__name__)
@@ -394,6 +398,126 @@ def videos(request):
     return render(request, "newsroom/videos.html", context)
 
 
+# ---------------------------------------------------------------------------
+# Search
+# ---------------------------------------------------------------------------
+SEARCH_MAX_LENGTH = 100
+
+
+def _weighted(field, terms, weight):
+    """Score expression: +weight for each search word found in ``field``."""
+    return [
+        Case(When(**{f"{field}__icontains": term}, then=Value(weight)), default=Value(0), output_field=IntegerField())
+        for term in terms
+    ]
+
+
+def _search_articles(terms):
+    queryset = Article.objects.published().select_related("category")
+    for term in terms:
+        provinces = [value for value, label in Province.choices if term.lower() in label.lower()]
+        term_q = (
+            Q(title__icontains=term)
+            | Q(summary__icontains=term)
+            | Q(body__icontains=term)
+            | Q(kicker__icontains=term)
+            | Q(category__name__icontains=term)
+            | Q(author_name__icontains=term)
+        )
+        if provinces:
+            term_q |= Q(province__in=provinces)
+        queryset = queryset.filter(term_q)  # every word must match somewhere
+    score = reduce(
+        add,
+        _weighted("title", terms, 6) + _weighted("summary", terms, 3) + _weighted("kicker", terms, 2) + _weighted("body", terms, 1),
+    )
+    return queryset.annotate(search_score=score)
+
+
+def _search_videos(terms):
+    queryset = YouTubeVideo.objects.published().select_related("category")
+    for term in terms:
+        queryset = queryset.filter(
+            Q(title__icontains=term) | Q(description__icontains=term) | Q(category__name__icontains=term)
+        )
+    score = reduce(add, _weighted("title", terms, 6) + _weighted("description", terms, 2))
+    return queryset.annotate(search_score=score)
+
+
+def _attach_snippet(article, terms, width=220):
+    """Use the summary if it mentions a search word, otherwise an excerpt of the body around the first match."""
+    summary = article.summary or ""
+    if any(t.lower() in summary.lower() for t in terms):
+        article.search_snippet = summary
+        return
+    plain = " ".join(strip_tags(article.body or "").split())
+    lowered = plain.lower()
+    positions = [lowered.find(t.lower()) for t in terms if lowered.find(t.lower()) >= 0]
+    if not positions:
+        article.search_snippet = summary
+        return
+    start = max(0, min(positions) - 80)
+    snippet = plain[start : start + width]
+    article.search_snippet = ("…" if start else "") + snippet + ("…" if start + width < len(plain) else "")
+
+
+def search(request):
+    query = " ".join(request.GET.get("q", "").split())[:SEARCH_MAX_LENGTH]
+    kind = request.GET.get("type", "all")
+    if kind not in {"all", "stories", "videos"}:
+        kind = "all"
+    sort = "newest" if request.GET.get("sort") == "newest" else "relevance"
+    terms = search_terms(query)
+
+    context = {
+        "search_query": query,
+        "kind": kind,
+        "sort": sort,
+        "terms": terms,
+        "story_count": 0,
+        "video_count": 0,
+        "page_obj": None,
+        "results": [],
+        "video_results": [],
+        "suggested_categories": Category.objects.filter(show_in_nav=True).order_by("display_order")[:8],
+        "nav_regions_list": [(v.lower(), l) for v, l in Region.choices],
+    }
+
+    if terms:
+        articles = _search_articles(terms)
+        videos = _search_videos(terms)
+        order = ("-published_at",) if sort == "newest" else ("-search_score", "-published_at")
+        articles = articles.order_by(*order)
+        videos = videos.order_by(*order)
+        context["story_count"] = articles.count()
+        context["video_count"] = videos.count()
+
+        if kind == "videos":
+            page_obj = Paginator(videos, 12).get_page(request.GET.get("page"))
+            context.update(page_obj=page_obj, video_results=page_obj.object_list)
+        else:
+            page_obj = Paginator(articles, 10).get_page(request.GET.get("page"))
+            results = list(page_obj.object_list)
+            for article in results:
+                _attach_snippet(article, terms)
+            context.update(page_obj=page_obj, results=results)
+            if kind == "all" and page_obj.number == 1:
+                context["video_results"] = videos[:4]
+    else:
+        context["latest"] = Article.objects.published().select_related("category")[:5]
+
+    return render(request, "newsroom/search.html", context)
+
+
+def about(request):
+    context = {
+        "sidebar_ad": _running_ad(AdBanner.Placement.SIDEBAR),
+        "story_total": Article.objects.published().count(),
+        "province_total": Article.objects.published().exclude(province="").order_by().values("province").distinct().count(),
+    }
+    return render(request, "newsroom/about.html", context)
+
+
 def ad_click(request, pk):
     """Count a click on an ad, then send the visitor to the advertiser."""
     ad = get_object_or_404(AdBanner, pk=pk)
@@ -411,6 +535,7 @@ def robots_txt(request):
         "User-agent: *",
         "Disallow: /newsroom-admin/",
         "Disallow: /ad/",
+        "Disallow: /search/",
         "Allow: /",
         "",
         f"Sitemap: {sitemap_url}",

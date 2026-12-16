@@ -25,48 +25,126 @@
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
 
-  <div class="container">
-    <!-- TOP UTILITY BAR -->
-    <div class="utility-bar">
-      <div class="utility-left">{{ lae_today|date:"l, F j, Y" }} &nbsp;|&nbsp; Lae, Morobe Province, PNG</div>
-      <div class="utility-right">
-        {% if site_is_live %}
-          <a href="{% url 'newsroom:live_hub' %}" class="btn-live" title="{{ site_live_broadcast.title }}"><span class="live-dot"></span> Live Coverage</a>
-        {% else %}
-          <a href="{% url 'newsroom:live_hub' %}" class="btn-live is-offline"><span class="live-dot"></span> Live Hub</a>
-        {% endif %}
-        {% if user.is_authenticated %}
-          <a href="{% url 'newsroom:account' %}" class="utility-contact">{{ user.first_name|default:user.username }}</a>
-          {% if user.is_staff %}<a href="{% url 'admin:index' %}" class="utility-contact">Newsroom</a>{% endif %}
-          <form method="post" action="{% url 'newsroom:logout' %}" class="inline-form">
-            {% csrf_token %}
-            <button type="submit" class="btn-link">Log out</button>
-          </form>
-        {% else %}
-          <a href="{% url 'newsroom:login' %}{% if request.path != '/login/' %}?next={{ request.path|urlencode }}{% endif %}" class="utility-contact">Log in</a>
-        {% endif %}
-        <a href="{% url 'newsroom:services' %}#inquiry-form" class="btn-ict">Book ICT / Starlink</a>
+  <!-- ================= STICKY NAVBAR ================= -->
+  <header class="navbar" id="site-navbar">
+    <div class="navbar-container">
+
+      <!-- Left: Brand & Menu -->
+      <div class="nav-left">
+        <a href="{% url 'newsroom:home' %}" class="brand" aria-label="PNG Digicast Media — home">
+          <div class="brand-icon" aria-hidden="true">PNG</div>
+          <span class="brand-text">DIGICAST</span>
+        </a>
+
+        <nav aria-label="Main navigation">
+          <ul class="nav-links">
+            <li class="nav-item has-dropdown">
+              <a href="{% url 'newsroom:home' %}" class="nav-link{% if nav_section == 'home' or nav_section == 'news' %} is-active{% endif %}" aria-haspopup="true">
+                Top News
+                <svg class="chevron" viewBox="0 0 12 12" aria-hidden="true"><polyline points="2 4 6 8 10 4"/></svg>
+              </a>
+              <ul class="dropdown-menu">
+                <li><a href="{% url 'newsroom:home' %}">Front Page</a></li>
+                {% for cat in nav_categories %}
+                  {% if cat.slug != 'tech-ict-blog' %}<li><a href="{{ cat.get_absolute_url }}"{% if nav_category == cat.slug %} class="is-current"{% endif %}>{{ cat.name }}</a></li>{% endif %}
+                {% endfor %}
+              </ul>
+            </li>
+            <li class="nav-item has-dropdown">
+              <a href="{% url 'newsroom:regional' %}" class="nav-link{% if nav_section == 'regional' %} is-active{% endif %}" aria-haspopup="true">
+                Region
+                <svg class="chevron" viewBox="0 0 12 12" aria-hidden="true"><polyline points="2 4 6 8 10 4"/></svg>
+              </a>
+              <ul class="dropdown-menu">
+                <li><a href="{% url 'newsroom:regional' %}">All of PNG</a></li>
+                {% for slug, label in nav_regions %}
+                  <li><a href="{% url 'newsroom:regional_list' slug %}">{{ label }}</a></li>
+                {% endfor %}
+              </ul>
+            </li>
+            <li class="nav-item">
+              <a href="{% url 'newsroom:live_hub' %}" class="nav-link-live{% if site_is_live %} is-live{% else %} is-offline{% endif %}{% if nav_section == 'live' %} is-active{% endif %}"{% if site_is_live %} title="Live now: {{ site_live_broadcast.title }}"{% endif %}>
+                <span class="live-dot" aria-hidden="true"></span>
+                LIVE COVERAGE
+              </a>
+            </li>
+            {% if nav_tech_url %}
+              <li class="nav-item"><a href="{{ nav_tech_url }}" class="nav-link{% if nav_section == 'tech' %} is-active{% endif %}">Tech Blog</a></li>
+            {% endif %}
+            <li class="nav-item"><a href="{% url 'newsroom:videos' %}" class="nav-link{% if nav_section == 'videos' %} is-active{% endif %}">Video</a></li>
+            <li class="nav-item"><a href="{% url 'newsroom:advertise' %}" class="nav-link{% if nav_section == 'advertise' %} is-active{% endif %}">Advertise</a></li>
+            <li class="nav-item has-dropdown">
+              <a href="{% url 'newsroom:about' %}" class="nav-link{% if nav_section == 'about' %} is-active{% endif %}" aria-haspopup="true">
+                About PNGDM
+                <svg class="chevron" viewBox="0 0 12 12" aria-hidden="true"><polyline points="2 4 6 8 10 4"/></svg>
+              </a>
+              <ul class="dropdown-menu is-right">
+                <li><a href="{% url 'newsroom:about' %}">About PNGDM</a></li>
+                <li><a href="{% url 'newsroom:services' %}">ICT, Starlink &amp; Solar Services</a></li>
+                <li><a href="{% url 'newsroom:live_hub' %}#inquiry-form">Book a Broadcast Crew</a></li>
+                <li><a href="{% url 'newsroom:contact' %}">Contact &amp; News Tips</a></li>
+              </ul>
+            </li>
+          </ul>
+        </nav>
       </div>
+
+      <!-- Right: Live, Search, Sign In -->
+      <div class="nav-right">
+        <a href="{% url 'newsroom:live_hub' %}" class="live-btn{% if site_is_live %} is-live{% endif %}" aria-label="{% if site_is_live %}Watch live now{% else %}Live hub{% endif %}">
+          <span class="live-icon" aria-hidden="true">
+            <svg width="8" height="8" viewBox="0 0 10 10"><polygon points="3,2 8,5 3,8"/></svg>
+          </span>
+          <span class="live-btn-text">LIVE</span>
+        </a>
+
+        <a href="{% url 'newsroom:search' %}" class="search-btn" id="search-toggle" aria-label="Search" aria-controls="search-panel" aria-expanded="false">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+        </a>
+
+        {% if user.is_authenticated %}
+          <div class="nav-item has-dropdown account-menu">
+            <a href="{% url 'newsroom:account' %}" class="signup-btn" aria-haspopup="true">{{ user.first_name|default:user.username }}</a>
+            <ul class="dropdown-menu is-right">
+              <li><a href="{% url 'newsroom:account' %}">My account</a></li>
+              {% if user.is_staff %}<li><a href="{% url 'admin:index' %}">Newsroom admin</a></li>{% endif %}
+              <li>
+                <form method="post" action="{% url 'newsroom:logout' %}">
+                  {% csrf_token %}
+                  <button type="submit" class="dropdown-button">Log out</button>
+                </form>
+              </li>
+            </ul>
+          </div>
+        {% else %}
+          <a href="{% url 'newsroom:login' %}{% if request.path != '/login/' %}?next={{ request.path|urlencode }}{% endif %}" class="signup-btn">Sign In</a>
+        {% endif %}
+      </div>
+
     </div>
 
-    <!-- EDITORIAL MASTHEAD -->
-    <header class="masthead">
-      <div class="masthead-kicker">Morobe's Independent Digital Broadcaster &amp; ICT Hub</div>
-      <a href="{% url 'newsroom:home' %}" class="masthead-brand" aria-label="PNG Digicast Media — home">
-        {% if request.path == '/' %}<h1>{% else %}<div class="masthead-title">{% endif %}
-          <img src="{% static 'img/pngdm-logo.svg' %}" alt="PNG Digicast Media (PNGDM)" class="masthead-logo" width="400" height="120" fetchpriority="high" />
-          <span class="visually-hidden">PNG Digicast Media</span>
-        {% if request.path == '/' %}</h1>{% else %}</div>{% endif %}
-      </a>
-      <div class="masthead-sub">News &bull; Live Event Broadcasting &bull; Starlink &amp; Rural Connectivity</div>
-    </header>
-</div>
-    <!-- NAVIGATION BAR: single line, scrolls sideways, chevrons appear when it overflows -->
+    <!-- Search panel (opens from the search icon; the icon links to /search/ without JavaScript) -->
+    <div class="search-panel" id="search-panel" hidden>
+      <form class="search-panel-form" action="{% url 'newsroom:search' %}" method="get" role="search">
+        <label for="nav-search-input" class="visually-hidden">Search PNG Digicast Media</label>
+        <svg class="search-panel-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+        <input id="nav-search-input" type="search" name="q" value="{{ search_query|default:'' }}" placeholder="Search news, provinces, videos…" maxlength="100" autocomplete="off" enterkeyhint="search" />
+        <button type="submit" class="search-submit">Search</button>
+        <button type="button" class="search-close" id="search-close" aria-label="Close search">&times;</button>
+      </form>
+    </div>
+  </header>
+
+  <!-- Phones & tablets: single-line scrollable category bar (desktop uses the menu above) -->
+  <div class="container mobile-cats">
     <div class="nav-scroller" data-nav-scroller>
       <button type="button" class="nav-chevron nav-chevron-left" tabindex="-1" aria-hidden="true">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.4 5.4 14 4l-8 8 8 8 1.4-1.4L8.8 12z"/></svg>
       </button>
-      <nav class="nav-bar" aria-label="Main Navigation">
+      <nav class="nav-bar" aria-label="Sections">
         {% for item in nav_items %}
           <a href="{{ item.url }}" class="{% if item.active %}is-active{% endif %}{% if item.live %} nav-live{% endif %}"{% if item.active %} aria-current="page"{% endif %}>{% if item.live %}&#9679; {% endif %}{{ item.label }}</a>
         {% endfor %}
@@ -76,6 +154,20 @@
       </button>
     </div>
   </div>
+
+  {% if request.path == '/' %}
+  <!-- EDITORIAL MASTHEAD (front page only) -->
+  <div class="container">
+    <header class="masthead">
+      <div class="masthead-kicker">{{ lae_today|date:"l, j F Y" }} &bull; Lae, Morobe Province, PNG</div>
+      <h1>
+        <img src="{% static 'img/pngdm-logo.svg' %}" alt="PNG Digicast Media (PNGDM)" class="masthead-logo" width="400" height="120" fetchpriority="high" />
+        <span class="visually-hidden">PNG Digicast Media</span>
+      </h1>
+      <div class="masthead-sub">Morobe's Independent Digital Broadcaster &amp; ICT Hub &bull; News &bull; Live Events &bull; Starlink &amp; Rural Connectivity</div>
+    </header>
+  </div>
+  {% endif %}
 
   <!-- TOP LEADERBOARD ADVERTISEMENT SLOT -->
   {% block leaderboard %}
