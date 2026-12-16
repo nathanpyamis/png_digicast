@@ -2911,3 +2911,18 @@ mark {
     min-height: 0;
   }
 }
+
+/* Animated masthead logo (inline SVG in base.html) */
+.masthead-hero h1 {
+  line-height: 0;
+  margin: 6px 0 4px;
+}
+
+.masthead-anim {
+  display: block;
+  width: clamp(240px, 42vw, 440px);
+  height: auto;
+  aspect-ratio: 800 / 620;
+  margin: 0 auto;
+  overflow: visible;
+}

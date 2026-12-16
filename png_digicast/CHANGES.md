@@ -1,3 +1,12 @@
+# Update: Animated masthead logo
+
+| File | Change |
+|---|---|
+| `templates/base.html` | The front-page masthead logo is now the animated SVG (tower, headphones, camera and title), pasted inline. IDs are prefixed with `pngdm-`, and visitors who turn on "reduce motion" see the finished logo without movement |
+| `static/css/editorial.css` | `.masthead-anim` sizing (appended at the end) |
+
+---
+
 # Update: Sunset masthead hero with SVG waves
 
 Unzip `png_digicast_masthead_hero_update.zip` over your project. **No migration is needed.**
