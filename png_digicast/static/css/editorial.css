@@ -2721,3 +2721,193 @@ mark {
     display: none !important;
   }
 }
+
+/* =====================================================================
+   FRONT-PAGE MASTHEAD HERO — sunset photo + translucent SVG waves
+   ===================================================================== */
+.masthead.masthead-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  min-height: clamp(320px, 42vw, 520px);
+  padding: clamp(36px, 6vw, 80px) 0 clamp(56px, 8vw, 104px);
+  border-bottom: 3px double var(--border-heavy);
+  background-color: #1b2a3a; /* shows while the photo loads */
+  color: #ffffff;
+  text-align: center;
+}
+
+.masthead-bg,
+.masthead-bg img,
+.masthead-tint,
+.masthead-waves {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.masthead-bg {
+  z-index: -3;
+}
+
+.masthead-bg img {
+  object-fit: cover;
+  object-position: 60% 38%; /* keep the sun and ridge line in frame on phones */
+}
+
+/* Soft navy wash on the left + darker top/bottom so white text stays readable */
+.masthead-tint {
+  z-index: -2;
+  background:
+    radial-gradient(ellipse 60% 55% at 50% 48%, rgba(6, 12, 28, 0.32) 0%, rgba(6, 12, 28, 0) 70%),
+    linear-gradient(115deg, rgba(11, 65, 130, 0.42) 0%, rgba(11, 65, 130, 0.1) 40%, rgba(11, 65, 130, 0) 65%),
+    linear-gradient(180deg, rgba(6, 12, 28, 0.28) 0%, rgba(6, 12, 28, 0) 35%, rgba(6, 12, 28, 0.5) 100%);
+}
+
+.masthead-waves {
+  z-index: -1;
+  pointer-events: none;
+}
+
+.masthead-content {
+  position: relative;
+  width: 100%;
+}
+
+.masthead-hero .masthead-kicker {
+  color: rgba(255, 255, 255, 0.88);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
+}
+
+.masthead-hero .masthead-logo {
+  height: clamp(72px, 15vw, 132px);
+  filter: drop-shadow(0 3px 14px rgba(0, 0, 0, 0.35));
+}
+
+.masthead-hero .masthead-sub {
+  color: #ffffff;
+  font-size: clamp(0.9rem, 1.6vw, 1.08rem);
+  max-width: 720px;
+  margin: 10px auto 0;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.55);
+}
+
+.masthead-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: clamp(18px, 3vw, 28px);
+}
+
+.hero-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0.7rem 1.8rem;
+  border-radius: 999px;
+  border: 2px solid #ffffff;
+  background-color: #ffffff;
+  color: #0b1a33;
+  font-family: var(--font-ui);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.hero-btn:hover {
+  background-color: transparent;
+  color: #ffffff;
+}
+
+.hero-btn.is-ghost {
+  background-color: rgba(255, 255, 255, 0.06);
+  color: #ffffff;
+  backdrop-filter: blur(2px);
+}
+
+.hero-btn.is-ghost:hover {
+  background-color: #ffffff;
+  color: #0b1a33;
+}
+
+.hero-btn.is-live {
+  background-color: var(--accent-live);
+  border-color: var(--accent-live);
+  color: #ffffff;
+}
+
+.hero-btn.is-live:hover {
+  background-color: #a80016;
+  border-color: #a80016;
+}
+
+.hero-btn .live-dot {
+  width: 8px;
+  height: 8px;
+}
+
+.masthead-social {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-top: clamp(18px, 3vw, 30px);
+}
+
+.masthead-social a {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background-color: #ffffff;
+  color: #0b1a33;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+.masthead-social a:hover {
+  transform: translateY(-2px);
+  background-color: #fa9000;
+  color: #ffffff;
+}
+
+.masthead-social svg {
+  width: 19px;
+  height: 19px;
+  fill: currentColor;
+}
+
+@media (max-width: 600px) {
+  .masthead.masthead-hero {
+    min-height: 340px;
+  }
+
+  .masthead-hero .masthead-kicker {
+    font-size: 0.64rem;
+    letter-spacing: 0.1em;
+  }
+
+  .hero-btn {
+    padding: 0.65rem 1.3rem;
+  }
+}
+
+@media print {
+  .masthead-bg,
+  .masthead-tint,
+  .masthead-waves {
+    display: none;
+  }
+
+  .masthead.masthead-hero {
+    color: #000000;
+    min-height: 0;
+  }
+}

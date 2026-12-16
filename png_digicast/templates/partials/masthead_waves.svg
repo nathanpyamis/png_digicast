@@ -1,0 +1,47 @@
+<svg class="masthead-waves" viewBox="0 0 1440 600" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <defs>
+    <!-- Fills fade from soft white to fully transparent, like the abstract banner -->
+    <linearGradient id="pngdmWaveTop" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0.02"/>
+    </linearGradient>
+    <linearGradient id="pngdmWaveTop2" x1="1" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.12"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="pngdmWaveBottom" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.04"/>
+      <stop offset="0.55" stop-color="#ffffff" stop-opacity="0.12"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0.05"/>
+    </linearGradient>
+    <linearGradient id="pngdmWaveBottom2" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0.02"/>
+    </linearGradient>
+    <!-- Thin "gradient lines": bright in the middle, transparent at both ends -->
+    <linearGradient id="pngdmLine" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset="0.5" stop-color="#ffffff" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="pngdmLineWarm" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffb347" stop-opacity="0"/>
+      <stop offset="0.6" stop-color="#ffb347" stop-opacity="0.6"/>
+      <stop offset="1" stop-color="#ff5a4e" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Top-right sweeping blobs -->
+  <path d="M860,0 C930,90 1010,140 1160,150 C1300,160 1380,230 1440,330 L1440,0 Z" fill="url(#pngdmWaveTop)"/>
+  <path d="M1080,0 C1120,70 1200,110 1290,120 C1360,128 1410,150 1440,175 L1440,0 Z" fill="url(#pngdmWaveTop2)"/>
+
+  <!-- Bottom flowing waves (three overlapping layers) -->
+  <path d="M0,380 C320,310 580,520 960,420 C1180,360 1320,450 1440,510 L1440,600 L0,600 Z" fill="url(#pngdmWaveBottom)"/>
+  <path d="M0,470 C400,560 720,340 1120,460 C1280,510 1380,480 1440,460 L1440,600 L0,600 Z" fill="url(#pngdmWaveBottom2)"/>
+  <path d="M0,540 C260,500 520,590 820,545 C1060,510 1260,560 1440,540 L1440,600 L0,600 Z" fill="#ffffff" fill-opacity="0.05"/>
+
+  <!-- Gradient lines tracing the wave edges -->
+  <path d="M0,380 C320,310 580,520 960,420 C1180,360 1320,450 1440,510" fill="none" stroke="url(#pngdmLine)" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
+  <path d="M0,470 C400,560 720,340 1120,460 C1280,510 1380,480 1440,460" fill="none" stroke="url(#pngdmLineWarm)" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
+  <path d="M860,0 C930,90 1010,140 1160,150 C1300,160 1380,230 1440,330" fill="none" stroke="url(#pngdmLine)" stroke-width="1" vector-effect="non-scaling-stroke"/>
+</svg>

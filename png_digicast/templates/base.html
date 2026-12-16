@@ -156,17 +156,45 @@
   </div>
 
   {% if request.path == '/' %}
-  <!-- EDITORIAL MASTHEAD (front page only) -->
-  <div class="container">
-    <header class="masthead">
+  <!-- EDITORIAL MASTHEAD HERO (front page only): sunset photo + translucent SVG waves -->
+  <header class="masthead masthead-hero">
+    <picture class="masthead-bg" aria-hidden="true">
+      <source type="image/webp"
+              srcset="{% static 'img/hero/masthead-640.webp' %} 640w, {% static 'img/hero/masthead-1024.webp' %} 1024w, {% static 'img/hero/masthead-1600.webp' %} 1600w, {% static 'img/hero/masthead-2400.webp' %} 2400w"
+              sizes="100vw" />
+      <img src="{% static 'img/hero/masthead-1600.jpg' %}" alt="" width="1600" height="900" fetchpriority="high" decoding="async" />
+    </picture>
+    <div class="masthead-tint" aria-hidden="true"></div>
+    {% include "partials/masthead_waves.svg" %}
+
+    <div class="container masthead-content">
       <div class="masthead-kicker">{{ lae_today|date:"l, j F Y" }} &bull; Lae, Morobe Province, PNG</div>
       <h1>
-        <img src="{% static 'img/pngdm-logo.svg' %}" alt="PNG Digicast Media (PNGDM)" class="masthead-logo" width="400" height="120" fetchpriority="high" />
+        <img src="{% static 'img/pngdm-logo-light.svg' %}" alt="PNG Digicast Media (PNGDM)" class="masthead-logo" width="400" height="120" />
         <span class="visually-hidden">PNG Digicast Media</span>
       </h1>
       <div class="masthead-sub">Morobe's Independent Digital Broadcaster &amp; ICT Hub &bull; News &bull; Live Events &bull; Starlink &amp; Rural Connectivity</div>
-    </header>
-  </div>
+      <div class="masthead-actions">
+        <a href="#top-news" class="hero-btn">Top Stories</a>
+        {% if site_is_live %}
+          <a href="{% url 'newsroom:live_hub' %}" class="hero-btn is-live"><span class="live-dot" aria-hidden="true"></span> Watch Live</a>
+        {% else %}
+          <a href="{% url 'newsroom:live_hub' %}" class="hero-btn is-ghost">Live Coverage</a>
+        {% endif %}
+      </div>
+      <div class="masthead-social">
+        <a href="{{ SITE_FACEBOOK_URL }}" target="_blank" rel="noopener" aria-label="PNG Digicast Media on Facebook">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 21v-7.5h2.53l.38-2.94H13.5V8.68c0-.85.24-1.43 1.46-1.43h1.56V4.62c-.27-.04-1.2-.12-2.27-.12-2.25 0-3.79 1.37-3.79 3.89v2.17H7.92v2.94h2.54V21h3.04z"/></svg>
+        </a>
+        <a href="{{ SITE_YOUTUBE_URL }}" target="_blank" rel="noopener" aria-label="PNG Digicast Media on YouTube">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.6 7.2a2.5 2.5 0 0 0-1.8-1.8C18.2 5 12 5 12 5s-6.2 0-7.8.4A2.5 2.5 0 0 0 2.4 7.2C2 8.8 2 12 2 12s0 3.2.4 4.8a2.5 2.5 0 0 0 1.8 1.8c1.6.4 7.8.4 7.8.4s6.2 0 7.8-.4a2.5 2.5 0 0 0 1.8-1.8c.4-1.6.4-4.8.4-4.8s0-3.2-.4-4.8zM10 15V9l5.2 3L10 15z"/></svg>
+        </a>
+        <a href="https://wa.me/{{ SITE_WHATSAPP_NUMBER }}" target="_blank" rel="noopener" aria-label="Message PNG Digicast Media on WhatsApp">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.8 14.03c-.24.68-1.41 1.3-1.95 1.35-.5.05-.97.23-3.27-.68-2.77-1.09-4.52-3.93-4.66-4.11-.13-.18-1.11-1.48-1.11-2.82 0-1.34.7-2 .95-2.27.25-.27.54-.34.72-.34h.52c.17 0 .39-.06.61.47.24.56.79 1.93.86 2.07.07.14.11.3.02.48-.09.18-.14.3-.27.46-.14.16-.29.36-.41.48-.14.14-.28.28-.12.56.16.27.72 1.19 1.55 1.93 1.06.95 1.96 1.24 2.24 1.38.27.14.43.11.59-.07.16-.18.68-.8.86-1.07.18-.27.36-.23.61-.14.25.09 1.59.75 1.86.89.27.14.45.2.52.32.07.11.07.66-.17 1.33z"/></svg>
+        </a>
+      </div>
+    </div>
+  </header>
   {% endif %}
 
   <!-- TOP LEADERBOARD ADVERTISEMENT SLOT -->

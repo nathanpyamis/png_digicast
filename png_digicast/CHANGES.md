@@ -1,3 +1,19 @@
+# Update: Sunset masthead hero with SVG waves
+
+Unzip `png_digicast_masthead_hero_update.zip` over your project. **No migration is needed.**
+
+| File | Change |
+|---|---|
+| `templates/base.html` | The front-page masthead is now a full-width hero: photo, tint, waves, date, light logo, tagline, buttons and social links |
+| `templates/partials/masthead_waves.svg` (new) | Translucent gradient waves and lines, drawn in SVG so they stay sharp at any size |
+| `static/img/hero/masthead-640/1024/1600/2400.webp`, `masthead-1600.jpg` (new) | Sunset photo, compressed. Phones download about 8–17 KB |
+| `static/img/pngdm-logo-light.svg` (new) | White and orange logo for dark backgrounds |
+| `static/css/editorial.css` | Hero styles (appended at the end) |
+
+To change the photo later, replace the files in `static/img/hero/` using the same names and sizes, then redeploy.
+
+---
+
 # Update: New navbar + site search
 
 Unzip `png_digicast_navbar_search_update.zip` over your project. **No migration is needed.**
