@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}{% if doc %}{{ doc.number }}{% else %}New {{ cfg.title }}{% endif %}{% endblock %}
+{% block content %}
+<h1 class="text-lg font-bold">{% if doc %}{{ cfg.title }} {{ doc.number }}{% else %}New {{ cfg.title }}{% endif %}</h1>
+{% if report %}<p class="text-xs text-zinc-400">From inspection report <b class="text-amber-400">{{ report.report_no }}</b> · {{ report.vessel_or_site }}</p>{% endif %}
+{% if doc.quotation %}<p class="text-xs text-zinc-400">From quotation <b class="text-amber-400">{{ doc.quotation.number }}</b></p>{% endif %}
+
+<form method="post" x-data="lineEditor()" @submit="sync()" class="space-y-4">
+  {% csrf_token %}
+  {% if report and not doc %}<input type="hidden" name="report_id" value="{{ report.pk }}">{% endif %}
+  <input type="hidden" name="lines_json" x-ref="lines">
+  {% if form.non_field_errors %}<div class="text-sm text-red-300">{{ form.non_field_errors }}</div>{% endif %}
+
+  <section class="card p-4 space-y-3">
+    <h2 class="text-sm font-bold uppercase tracking-wider text-amber-400">Bill To</h2>
+    {% include "billing/_field.html" with f=form.company_name %}
+    <div class="grid grid-cols-2 gap-3">
+      {% include "billing/_field.html" with f=form.attention %}
+      {% include "billing/_field.html" with f=form.phone_email %}
+    </div>
+    {% include "billing/_field.html" with f=form.project_vessel %}
+  </section>
+
+  <section class="card p-4 space-y-3">
+    <h2 class="text-sm font-bold uppercase tracking-wider text-amber-400">{{ cfg.title }} Details</h2>
+    <div class="grid grid-cols-2 gap-3">
+      {% include "billing/_field.html" with f=form.date %}
+      {% if kind == "quote" %}{% include "billing/_field.html" with f=form.valid_until %}{% else %}{% include "billing/_field.html" with f=form.due_date %}{% endif %}
+    </div>
+    {% include "billing/_field.html" with f=form.subject %}
+    <div class="grid grid-cols-2 gap-3">
+      {% include "billing/_field.html" with f=form.prepared_by %}
+      {% include "billing/_field.html" with f=form.status %}
+    </div>
+    {% if kind == "invoice" %}{% include "billing/_field.html" with f=form.paid_on %}{% endif %}
+  </section>
+
+  <section class="card p-4 space-y-3">
+    <h2 class="text-sm font-bold uppercase tracking-wider text-amber-400">Description of Work / Materials / Labour</h2>
+    <template x-for="(line, i) in lines" :key="i">
+      <div class="bg-zinc-900/60 border border-zinc-700 rounded-lg p-2.5 space-y-2">
+        <div class="flex gap-2 items-start">
+          <span class="text-amber-400 font-bold text-sm pt-2" x-text="i + 1"></span>
+          <textarea x-model="line.description" rows="2" placeholder="e.g. CAT C18 Generator 500hrs Service - Labour & Diagnostic" class="fld !mt-0"></textarea>
+        </div>
+        <div class="grid grid-cols-[1fr_1fr_1.6fr] gap-2">
+          <div><div class="lbl">Qty</div><input type="number" step="0.01" min="0" inputmode="decimal" x-model="line.qty" class="fld"></div>
+          <div><div class="lbl">Unit</div><input type="text" x-model="line.unit" placeholder="hrs / ea / L" list="units" class="fld"></div>
+          <div><div class="lbl">Unit Price (K)</div><input type="number" step="0.01" min="0" inputmode="decimal" x-model="line.unit_price" class="fld"></div>
+        </div>
+        <div class="flex justify-between items-center text-xs">
+          <span class="text-zinc-400">Amount: <b class="text-zinc-100" x-text="money(amount(line))"></b></span>
+          <span class="flex gap-3">
+            <button type="button" class="text-zinc-400" @click="move(i, -1)" x-show="i > 0">↑ Up</button>
+            <button type="button" class="text-red-400" @click="lines.splice(i, 1)">Remove</button>
+          </span>
+        </div>
+      </div>
+    </template>
+    <datalist id="units"><option value="hrs"><option value="ea"><option value="L"><option value="lot"><option value="day"><option value="km"></datalist>
+    <button type="button" @click="lines.push({ description: '', qty: '1', unit: '', unit_price: '' })"
+            class="w-full py-2.5 border-2 border-dashed border-amber-500/60 rounded-lg text-amber-400 text-sm font-semibold">+ Add Line</button>
+
+    <label class="flex items-center gap-3 text-sm pt-1">
+      <input type="checkbox" name="gst_applicable" x-model="gst" class="w-5 h-5 accent-amber-500"> GST 10% applicable
+    </label>
+    <div class="text-sm space-y-1 border-t border-zinc-700 pt-3">
+      <div class="flex justify-between"><span class="text-zinc-400">Sub Total (PGK)</span><span x-text="money(subtotal())"></span></div>
+      <div class="flex justify-between"><span class="text-zinc-400">GST 10%</span><span x-text="money(gstAmount())"></span></div>
+      <div class="flex justify-between text-base font-bold text-amber-400"><span>TOTAL AMOUNT</span><span x-text="money(subtotal() + gstAmount())"></span></div>
+    </div>
+  </section>
+
+  <section class="card p-4">
+    {% include "billing/_field.html" with f=form.notes %}
+  </section>
+
+  <div class="grid grid-cols-3 gap-2">
+    <a href="{% if doc %}{% url 'doc_share' kind doc.pk %}{% else %}{% url cfg.list %}{% endif %}" class="btn btn-dark">Cancel</a>
+    <button name="then" value="preview" class="btn btn-dark !border-amber-500 !text-amber-400">Save &amp; Preview</button>
+    <button class="btn btn-gold">Save</button>
+  </div>
+</form>
+{% endblock %}
+{% block scripts %}
+{{ lines_json|json_script:"lines-data" }}
+<script>
+  function lineEditor() {
+    return {
+      lines: JSON.parse(JSON.parse(document.getElementById("lines-data").textContent)),
+      gst: {{ form.gst_applicable.value|yesno:"true,false" }},
+      amount(l) { return Math.round((parseFloat(l.qty) || 0) * (parseFloat(l.unit_price) || 0) * 100) / 100; },
+      subtotal() { return this.lines.reduce((s, l) => s + this.amount(l), 0); },
+      gstAmount() { return this.gst ? Math.round(this.subtotal() * 10) / 100 : 0; },
+      money(v) { return "K " + v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); },
+      move(i, d) { const [l] = this.lines.splice(i, 1); this.lines.splice(i + d, 0, l); },
+      sync() { this.$refs.lines.value = JSON.stringify(this.lines); },
+    };
+  }
+</script>
+{% endblock %}

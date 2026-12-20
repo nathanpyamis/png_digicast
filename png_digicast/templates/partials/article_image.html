@@ -1,6 +1,0 @@
-{% comment %}Article photo or neutral placeholder. Pass css_class (lead-img / thumb-img) and placeholder_class.{% endcomment %}
-{% if article.featured_image %}
-  <img src="{{ article.featured_image.url }}" alt="{{ article.image_caption|default:article.title }}" class="{{ css_class|default:'thumb-img' }}"{% if article.image_width %} width="{{ article.image_width }}" height="{{ article.image_height }}"{% endif %} {% if eager %}fetchpriority="high"{% else %}loading="lazy"{% endif %} decoding="async" />
-{% elif placeholder_class %}
-  <div class="{{ placeholder_class }}" aria-hidden="true">{% if placeholder_text %}{{ placeholder_text }}{% endif %}</div>
-{% endif %}

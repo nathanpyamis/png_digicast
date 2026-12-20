@@ -1,0 +1,128 @@
+{% extends "base.html" %}{% load money %}
+{% block title %}{{ label }} {{ number }}{% endblock %}
+{% block content %}
+<div class="card p-4 space-y-1">
+  <div class="text-xs uppercase tracking-wider text-zinc-400">{{ label }}</div>
+  <div class="text-lg font-bold text-amber-400">{{ number }}</div>
+  <div class="text-sm">{{ customer }}</div>
+  {% if kind == "report" %}
+    <div class="text-xs text-zinc-400">{{ doc.vessel_or_site }} · {{ doc.inspection_date|date:"d M Y" }}</div>
+    {% if not doc.mechanic_signature %}<div class="text-xs text-amber-300 pt-1">Not signed by the mechanic yet. The PDF will show a blank signature line.</div>{% endif %}
+  {% else %}
+    <div class="text-xs text-zinc-400">{{ doc.project_vessel }} · {{ doc.date|date:"d M Y" }} · <b>{{ doc.get_status_display }}</b></div>
+    <div class="text-xl font-bold pt-1">{{ doc.total|kina }}</div>
+  {% endif %}
+</div>
+
+<div x-data="sharer()" class="space-y-2">
+  <a href="{% url 'doc_preview' kind doc.pk %}" class="btn btn-dark w-full !border-amber-500 !text-amber-400">Preview {{ label }}</a>
+  <button type="button" @click="shareFile()" class="btn btn-gold w-full">
+    <span x-text="busy ? 'Preparing PDF...' : 'Share PDF (WhatsApp, Gmail...)'"></span>
+  </button>
+  <p class="text-xs text-red-300" x-show="error" x-text="error" x-cloak></p>
+  <div class="grid grid-cols-2 gap-2">
+    <a href="{{ whatsapp_url }}" target="_blank" rel="noopener" class="btn btn-dark">WhatsApp link</a>
+    <a href="{{ pdf_url }}" target="_blank" class="btn btn-dark">Open / Print PDF</a>
+    <a href="{{ pdf_url }}?download=1" class="btn btn-dark">Download PDF</a>
+    <button type="button" @click="copyLink()" class="btn btn-dark" x-text="copied ? 'Link copied' : 'Copy link'"></button>
+  </div>
+
+  <form method="post" action="{% url 'doc_email' kind doc.pk %}" class="card p-3 space-y-2">
+    {% csrf_token %}
+    <label class="lbl">Email with PDF attached</label>
+    <div class="flex gap-2">
+      <input type="text" name="to" value="{{ email_to }}" placeholder="customer@example.com" inputmode="email" class="fld !mt-0">
+      <button class="btn btn-gold !px-4">Send</button>
+    </div>
+    <div class="text-[10px] text-zinc-500">Separate several addresses with commas. A copy goes to the company Gmail.</div>
+  </form>
+</div>
+
+{% if kind == "report" %}
+  <form method="post" action="{% url 'sign_report' doc.pk %}" x-data="signer()" x-init="init()" @submit="save($event)" class="card p-3 space-y-2">
+    {% csrf_token %}
+    <input type="hidden" name="signature" x-ref="sig">
+    <div class="flex justify-between items-center">
+      <label class="lbl">{% if doc.mechanic_signature %}Mechanic signature (sign again to replace){% else %}Sign this report as mechanic / technician{% endif %}</label>
+      <button type="button" @click="pad.clear()" class="text-xs text-zinc-400 underline">Clear</button>
+    </div>
+    {% if doc.mechanic_signature %}<img src="{{ doc.mechanic_signature.url }}" class="h-14 bg-white rounded" alt="Current signature">{% endif %}
+    <div class="bg-white rounded-lg overflow-hidden"><canvas x-ref="canvas" class="w-full h-32 touch-none"></canvas></div>
+    <button class="btn btn-gold w-full">Save Signature</button>
+  </form>
+  <a href="{% url 'quote_new' %}?report={{ doc.pk }}" class="btn btn-dark w-full">Raise Quotation from this Report</a>
+{% elif kind == "quote" %}
+  <div class="grid grid-cols-2 gap-2">
+    <a href="{% url 'quote_edit' doc.pk %}" class="btn btn-dark">Edit Quotation</a>
+    <form method="post" action="{% url 'quote_to_invoice' doc.pk %}">{% csrf_token %}<button class="btn btn-gold w-full">Raise Invoice</button></form>
+  </div>
+  <div class="grid grid-cols-2 gap-2">
+    {% for val, lbl in doc.STATUS %}{% if val != doc.status %}
+      <form method="post" action="{% url 'quote_status' doc.pk %}">{% csrf_token %}<input type="hidden" name="status" value="{{ val }}"><button class="btn btn-dark w-full !py-2 !text-xs">Mark {{ lbl }}</button></form>
+    {% endif %}{% endfor %}
+  </div>
+  {% if doc.invoices.exists %}<p class="text-xs text-zinc-400">Invoices: {% for inv in doc.invoices.all %}<a class="text-amber-400 underline" href="{% url 'doc_share' 'invoice' inv.pk %}">{{ inv.number }}</a> {% endfor %}</p>{% endif %}
+{% else %}
+  <div class="grid grid-cols-2 gap-2">
+    <a href="{% url 'invoice_edit' doc.pk %}" class="btn btn-dark">Edit Invoice</a>
+    {% if doc.status != "paid" %}
+      <form method="post" action="{% url 'invoice_status' doc.pk %}">{% csrf_token %}<input type="hidden" name="status" value="paid"><button class="btn btn-gold w-full">Mark Paid</button></form>
+    {% else %}
+      <form method="post" action="{% url 'invoice_status' doc.pk %}">{% csrf_token %}<input type="hidden" name="status" value="unpaid"><button class="btn btn-dark w-full">Mark Unpaid</button></form>
+    {% endif %}
+  </div>
+{% endif %}
+{% if doc.report and kind != "report" %}<a href="{% url 'doc_share' 'report' doc.report.pk %}" class="block text-center text-xs text-amber-400 underline">View inspection report {{ doc.report.report_no }}</a>{% endif %}
+{% endblock %}
+{% block scripts %}
+{{ message|json_script:"share-message" }}
+{% load static %}<script src="{% static 'vendor/signature_pad.min.js' %}"></script>
+<script>
+  function signer() {
+    return {
+      pad: null,
+      init() {
+        const c = this.$refs.canvas, ratio = Math.max(window.devicePixelRatio || 1, 1);
+        c.width = c.offsetWidth * ratio; c.height = c.offsetHeight * ratio;
+        c.getContext("2d").scale(ratio, ratio);
+        this.pad = new SignaturePad(c, { penColor: "#111827", backgroundColor: "#ffffff" });
+      },
+      save(e) {
+        if (this.pad.isEmpty()) { e.preventDefault(); alert("Please sign first."); return; }
+        this.$refs.sig.value = this.pad.toDataURL("image/png");
+      },
+    };
+  }
+  function sharer() {
+    const text = JSON.parse(document.getElementById("share-message").textContent);
+    return {
+      busy: false, error: "", copied: false,
+      async shareFile() {
+        this.error = "";
+        this.busy = true;
+        try {
+          const res = await fetch("{{ pdf_url }}", { credentials: "same-origin" });
+          if (!res.ok) throw new Error("Could not load the PDF (" + res.status + ")");
+          const file = new File([await res.blob()], "{{ filename }}", { type: "application/pdf" });
+          if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            await navigator.share({ files: [file], title: "{{ label }} {{ number }}", text });
+          } else {
+            // Desktop browsers can't share files: download it instead.
+            const a = document.createElement("a");
+            a.href = URL.createObjectURL(file); a.download = file.name; a.click();
+            this.error = "This browser can't share files directly, so the PDF was downloaded. Attach it in WhatsApp or email.";
+          }
+        } catch (e) {
+          if (e.name !== "AbortError") this.error = e.message;
+        } finally {
+          this.busy = false;
+        }
+      },
+      async copyLink() {
+        await navigator.clipboard.writeText("{{ public_link }}");
+        this.copied = true; setTimeout(() => this.copied = false, 2000);
+      },
+    };
+  }
+</script>
+{% endblock %}

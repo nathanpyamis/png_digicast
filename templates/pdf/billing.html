@@ -1,0 +1,144 @@
+{% load money %}<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>{{ doc.number }}</title>
+<style>
+  @page { size: A4; margin: 0 0 12mm 0;
+    @bottom-center { content: element(footer); width: 210mm; vertical-align: bottom; } }
+  * { box-sizing: border-box; }
+  body { font-family: "DejaVu Sans", Helvetica, Arial, sans-serif; font-size: 8.6pt; color: #1f2937; margin: 0; }
+  .navy { background: #0d2347; }
+  header.top { background: #0d2347; color: #fff; padding: 6mm 12mm 5mm 12mm; display: flex; gap: 6mm; align-items: center; }
+  .logo-box { background: #fff; padding: 2mm; width: 33mm; height: 33mm; flex: none; }
+  .logo-box img { width: 100%; height: 100%; object-fit: contain; }
+  .brand { flex: 1; }
+  .brand h1 { margin: 0; font-size: 21pt; letter-spacing: .5pt; font-weight: 700; }
+  .brand .tag { color: #d6b25e; font-size: 11pt; margin-top: 1.5mm; }
+  .brand .sub { font-size: 7.4pt; margin-top: 2.5mm; color: #e5e7eb; }
+  .contact { width: 64mm; font-size: 7.4pt; line-height: 1.5; color: #e5e7eb; }
+  .contact .brands { color: #d6b25e; margin-top: 1.5mm; }
+  .gold-strip { height: 2.2mm; background: #c9a24a; }
+  main { padding: 6mm 12mm 0 12mm; }
+  h2.title { color: #0d2347; font-size: 18pt; margin: 0 0 1mm 0; letter-spacing: .5pt; }
+  .title-rule { width: 34mm; height: .9mm; background: #c9a24a; margin-bottom: 4mm; }
+  .boxes { display: flex; gap: 6mm; margin-bottom: 4mm; }
+  .box { flex: 1; border: .3mm solid #cbd5e1; padding: 3mm 3.5mm; background: #f8fafc; }
+  .box.cream { background: #fdf6dc; border-color: #ead9a0; }
+  .box h3 { margin: 0 0 1.8mm 0; font-size: 9.6pt; color: #0d2347; }
+  .box .row { margin: .8mm 0; }
+  .box .k { color: #4b5563; }
+  .muted { color: #9ca3af; font-size: 7.2pt; }
+  .subject { font-weight: 700; color: #0d2347; font-size: 9.6pt; margin: 3mm 0 1mm; }
+  table.items { width: 100%; border-collapse: collapse; margin-top: 3mm; }
+  table.items th { background: #0d2347; color: #fff; text-align: left; padding: 2.2mm 2mm; font-size: 8pt; }
+  table.items td { padding: 1.7mm 2mm; border-bottom: .2mm solid #e5e7eb; vertical-align: top; }
+  table.items tr:nth-child(even) td { background: #f3f4f6; }
+  .r { text-align: right; } .c { text-align: center; }
+  .totals { width: 82mm; margin-left: auto; margin-top: 2mm; border-collapse: collapse; }
+  .totals td { padding: 2mm 2.5mm; border-bottom: .2mm solid #e5e7eb; }
+  .totals tr.grand td { background: #0d2347; color: #fff; font-weight: 700; font-size: 11pt; border: none; }
+  .section-h { font-weight: 700; color: #0d2347; font-size: 9.6pt; margin: 4.5mm 0 1.2mm; }
+  ol.terms { margin: 0; padding-left: 5mm; line-height: 1.55; }
+  .signs { display: flex; gap: 10mm; margin-top: 3mm; page-break-inside: avoid; }
+  .sign { flex: 1; }
+  .sign .line { border-bottom: .3mm solid #374151; height: 9mm; margin-bottom: 1mm; }
+  .stamp { position: absolute; top: 72mm; right: 22mm; border: 1mm solid #059669; color: #059669; font-size: 20pt; font-weight: 700; padding: 1mm 5mm; transform: rotate(-10deg); opacity: .85; }
+  .bank { margin-top: 2mm; padding: 3mm; border: .3mm dashed #c9a24a; background: #fffbeb; }
+  #footer { position: running(footer); width: 100%; }
+  .foot { background: #0d2347; color: #e5e7eb; font-size: 6.8pt; padding: 2.6mm 12mm; display: flex; justify-content: space-between; gap: 6mm; }
+  .foot .pg::after { content: "Page " counter(page) " of " counter(pages); }
+</style></head>
+<body>
+<div id="footer"><div class="foot"><span>{{ co.FOOTER }}</span><span class="pg"></span></div></div>
+
+<header class="top">
+  <div class="logo-box"><img src="{{ logo }}"></div>
+  <div class="brand">
+    <h1>{{ co.NAME }}</h1>
+    <div class="tag">{{ co.TAGLINE }}</div>
+    <div class="sub">{{ co.SUBLINE }}</div>
+  </div>
+  <div class="contact">
+    {% for line in co.POSTAL_ADDRESS %}{{ line }}<br>{% endfor %}
+    {{ co.PHONE }}<br>
+    {% for e in co.EMAILS %}{% if forloop.first %}E: {% else %}<span style="padding-left:3.2mm"></span>{% endif %}{{ e }}<br>{% endfor %}
+    <div class="brands">{{ co.BRANDS }}</div>
+  </div>
+</header>
+<div class="gold-strip"></div>
+
+<main>
+  <h2 class="title">{{ title }}</h2>
+  <div class="title-rule"></div>
+  {% if kind == "invoice" and doc.status == "paid" %}<div class="stamp">PAID{% if doc.paid_on %} {{ doc.paid_on|date:"d/m/Y" }}{% endif %}</div>{% endif %}
+
+  <div class="boxes">
+    <div class="box">
+      <h3>Bill To:</h3>
+      <div class="row"><span class="k">Company Name:</span> <b>{{ doc.company_name }}</b></div>
+      <div class="row"><span class="k">Attention:</span> {{ doc.attention }}</div>
+      <div class="row"><span class="k">Phone / Email:</span> {{ doc.phone_email }}</div>
+      <div class="row"><span class="k">Project / Vessel:</span> {{ doc.project_vessel }}</div>
+    </div>
+    <div class="box cream">
+      <h3>{% if kind == "quote" %}Quotation{% else %}Invoice{% endif %} No: {{ doc.number }}</h3>
+      <div class="row"><span class="k">Date:</span> {{ doc.date|date:"d / m / Y" }}</div>
+      {% if kind == "quote" %}
+        <div class="row"><span class="k">Valid Until:</span> {{ doc.valid_until|date:"d / m / Y" }} ({{ co.QUOTE_VALID_DAYS }} Days)</div>
+      {% else %}
+        <div class="row"><span class="k">Due Date:</span> {{ doc.due_date|date:"d / m / Y" }}</div>
+        {% if doc.quotation %}<div class="row"><span class="k">Quotation Ref:</span> {{ doc.quotation.number }}</div>{% endif %}
+      {% endif %}
+      {% if doc.report %}<div class="row"><span class="k">Inspection Report:</span> {{ doc.report.report_no }}</div>{% endif %}
+      <div class="row"><span class="k">Prepared By:</span> {{ doc.prepared_by }}</div>
+      <div class="muted">Contact: {{ co.PHONE|cut:"Ph: " }}</div>
+    </div>
+  </div>
+
+  <div class="subject">Subject: {% if kind == "quote" %}Quotation{% else %}Invoice{% endif %} for {{ doc.subject }}</div>
+  {% if kind == "quote" %}<div>Dear Sir/Madam, Thank you for your inquiry. We are pleased to submit our quotation below:</div>
+  {% else %}<div>Dear Sir/Madam, Please find below our invoice for the work carried out:</div>{% endif %}
+
+  <table class="items">
+    <thead><tr>
+      <th style="width:9mm">No.</th><th>Description of Work / Materials / Labour</th>
+      <th class="c" style="width:14mm">Qty</th><th class="c" style="width:14mm">Unit</th>
+      <th class="r" style="width:27mm">Unit Price</th><th class="r" style="width:30mm">Amount ({{ co.CURRENCY }})</th>
+    </tr></thead>
+    <tbody>
+      {% for line in lines %}
+      <tr><td>{{ forloop.counter }}</td><td>{{ line.description }}</td><td class="c">{{ line.qty|qty }}</td>
+          <td class="c">{{ line.unit }}</td><td class="r">{{ line.unit_price|kina }}</td><td class="r">{{ line.amount|kina }}</td></tr>
+      {% endfor %}
+      {% for _ in pad_rows %}<tr><td>{{ forloop.counter|add:lines_count }}</td><td>&nbsp;</td><td></td><td></td><td></td><td></td></tr>{% endfor %}
+    </tbody>
+  </table>
+
+  <table class="totals">
+    <tr><td>Sub Total ({{ co.CURRENCY }}):</td><td class="r">{{ doc.subtotal|kina }}</td></tr>
+    <tr><td>GST {{ co.GST_RATE }}%{% if not doc.gst_applicable %} (not applicable){% endif %}:</td><td class="r">{{ doc.gst|kina }}</td></tr>
+    <tr class="grand"><td>TOTAL AMOUNT:</td><td class="r">{{ doc.total|kina }}</td></tr>
+  </table>
+
+  {% if doc.notes %}<div class="section-h">Notes:</div><div>{{ doc.notes|linebreaksbr }}</div>{% endif %}
+
+  <div class="section-h">Terms &amp; Conditions:</div>
+  <ol class="terms">{% for t in terms %}<li>{{ t }}</li>{% endfor %}</ol>
+  {% if kind == "invoice" %}
+    <div class="bank"><b>Payment details:</b> {% if co.BANK_DETAILS %}{{ co.BANK_DETAILS|linebreaksbr }}{% else %}BSP account details will be provided.{% endif %}</div>
+  {% endif %}
+
+  <div class="signs">
+    <div class="sign">
+      <div class="section-h" style="margin-top:0">Prepared By:</div>
+      <div class="line"></div>
+      <b>{{ co.SIGNATORY }}</b><br>
+      <span class="muted">{{ co.LEGAL_NAME }} | {{ co.PHONE|cut:"Ph: " }} | E: {{ co.EMAILS.0 }}</span>
+    </div>
+    <div class="sign">
+      <div class="section-h" style="margin-top:0">{% if kind == "quote" %}Accepted By Client:{% else %}Received By Client:{% endif %}</div>
+      <div class="row">Name: ____________________________________</div>
+      <div class="row" style="margin-top:3mm">Signature: ____________________ &nbsp; Date: ____/____/{{ doc.date|date:"Y" }}</div>
+      <div class="muted" style="margin-top:2mm">Company Stamp:</div>
+    </div>
+  </div>
+</main>
+</body></html>

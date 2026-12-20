@@ -1,0 +1,21 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#d4a017" />
+  <title>Sign in - Steven &amp; Sons</title>
+  <script src="{% static 'vendor/tailwind-browser.js' %}"></script>
+</head>
+<body class="bg-zinc-900 text-zinc-100 min-h-screen flex items-center justify-center p-4">
+  <form method="post" class="w-full max-w-sm bg-zinc-800 border border-zinc-700 rounded-xl p-6 space-y-4">
+    {% csrf_token %}
+    <h1 class="text-lg font-bold text-amber-400">STEVEN &amp; SONS LTD</h1>
+    <p class="text-xs text-zinc-400">Field Service sign in</p>
+    {% if form.errors %}<p class="text-sm text-red-400">Wrong username or password.</p>{% endif %}
+    <input name="username" placeholder="Username" autocomplete="username" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg p-3 text-sm" />
+    <input name="password" type="password" placeholder="Password" autocomplete="current-password" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg p-3 text-sm" />
+    <button class="w-full py-3 rounded-xl bg-amber-500 text-zinc-950 font-bold text-sm">Sign in</button>
+  </form>
+</body>
+</html>

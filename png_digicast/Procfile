@@ -1,1 +1,0 @@
-web: gunicorn digicast_portal.wsgi:application --workers 2 --timeout 60 --log-file -

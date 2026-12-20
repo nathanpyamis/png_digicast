@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>{{ r.report_no }}</title>
+<style>
+  @page { size: A4; margin: 0 0 14mm 0; @bottom-center { content: element(footer); width: 210mm; vertical-align: bottom; } }
+  * { box-sizing: border-box; }
+  body { font-family: "DejaVu Sans", Helvetica, Arial, sans-serif; font-size: 8pt; color: #1f2937; margin: 0; }
+  header.top { background: #1c1f24; color: #fff; padding: 6mm 10mm; display: flex; align-items: center; gap: 5mm; }
+  header.top img { width: 22mm; height: 22mm; background: #fff; border-radius: 50%; padding: .8mm; }
+  .brand { flex: 1; }
+  .brand h1 { margin: 0; font-size: 19pt; font-weight: 400; letter-spacing: .5pt; }
+  .brand .sub { font-size: 7.4pt; color: #d1d5db; margin-top: 1.5mm; }
+  .doc-title { text-align: left; width: 62mm; }
+  .doc-title .t { color: #f2b51f; font-weight: 700; font-size: 10.5pt; line-height: 1.35; }
+  .doc-title .s { color: #e5e7eb; font-size: 7pt; margin-top: 1.5mm; }
+  main { padding: 5mm 10mm 0; }
+  .sec { margin-top: 4.5mm; page-break-inside: avoid; }
+  .sec-h { background: #f2b51f; border: .3mm solid #1c1f24; font-weight: 700; padding: 1.4mm 2.5mm; font-size: 8.6pt; margin-bottom: 1.5mm; }
+  table { width: 100%; border-collapse: collapse; }
+  .kv td { padding: 1.3mm 1.5mm; border-bottom: .2mm solid #d1d5db; }
+  .kv td.k { font-weight: 700; width: 45mm; }
+  .grid th { background: #1c1f24; color: #fff; text-align: left; padding: 1.6mm 1.8mm; font-size: 7.4pt; }
+  .grid td { padding: 1.4mm 1.8mm; border-bottom: .2mm solid #e5e7eb; vertical-align: top; }
+  .grid tr:nth-child(even) td { background: #f9fafb; }
+  .rating { display: inline-block; min-width: 8mm; text-align: center; padding: .4mm 1.2mm; border-radius: 1mm; font-weight: 700; font-size: 7.4pt; }
+  .r-G { background: #059669; color: #fff; } .r-F { background: #facc15; color: #111; }
+  .r-A { background: #f97316; color: #111; } .r-C { background: #dc2626; color: #fff; } .r-NA { background: #e5e7eb; color: #374151; }
+  .legend { font-size: 7.2pt; font-weight: 700; margin: 1.5mm 0 0 1mm; }
+  .tick { display: inline-block; width: 3.4mm; height: 3.4mm; border: .3mm solid #1c1f24; margin-right: 1.5mm; vertical-align: -0.6mm; text-align: center; line-height: 3mm; font-size: 7pt; }
+  .tasks div { margin: 1.1mm 0; }
+  .photos { display: flex; flex-wrap: wrap; gap: 3mm; }
+  .photo { width: 58mm; page-break-inside: avoid; }
+  .photo img { width: 58mm; height: 42mm; object-fit: cover; border: .2mm solid #d1d5db; }
+  .photo .cap { font-size: 7pt; color: #4b5563; margin-top: .6mm; }
+  .signs { display: flex; gap: 8mm; }
+  .sign { flex: 1; border: .3mm solid #d1d5db; padding: 2.5mm; }
+  .sign img { height: 20mm; max-width: 100%; display: block; margin: 1mm 0; }
+  .sign .blank { height: 20mm; border-bottom: .3mm solid #374151; margin-bottom: 1mm; }
+  .muted { color: #6b7280; }
+  #footer { position: running(footer); }
+  .foot { font-size: 6.8pt; color: #6b7280; display: flex; justify-content: space-between; border-top: .2mm solid #d1d5db; padding: 2mm 0 4mm; margin: 0 10mm; }
+  .foot .pg::after { content: "Page " counter(page) " of " counter(pages); }
+</style></head>
+<body>
+<div id="footer"><div class="foot"><span>Steven &amp; Sons Ltd · {{ r.report_no }} · {{ r.vessel_or_site }}</span><span class="pg"></span></div></div>
+<header class="top">
+  <img src="{{ logo }}">
+  <div class="brand"><h1>STEVEN &amp; SONS LTD</h1><div class="sub">Marine &amp; Power Generation Services | Port Moresby, PNG</div></div>
+  <div class="doc-title"><div class="t">INSPECTION &amp; SERVICE<br>MAINTENANCE REPORT</div><div class="s">CAT-Style | Genset &amp; Marine Engine</div></div>
+</header>
+<main>
+  <div class="sec"><div class="sec-h">1.&nbsp; JOB &amp; CUSTOMER INFORMATION</div>
+    <table class="kv">
+      <tr><td class="k">Report No.:</td><td>{{ r.report_no }}</td></tr>
+      <tr><td class="k">Date of Inspection:</td><td>{{ r.inspection_date|date:"d / m / Y" }}</td></tr>
+      <tr><td class="k">Vessel / Site Name:</td><td>{{ r.vessel_or_site }}</td></tr>
+      <tr><td class="k">Location / Port:</td><td>{{ r.location_port }}</td></tr>
+      <tr><td class="k">Job Type:</td><td>{% for val, label in job_types %}<span class="tick">{% if r.job_type == val %}✓{% endif %}</span>{{ label }} &nbsp; {% endfor %}</td></tr>
+    </table></div>
+
+  <div class="sec"><div class="sec-h">2.&nbsp; CUSTOMER INFORMATION</div>
+    <table class="kv">
+      <tr><td class="k">Customer Name:</td><td>{{ r.customer_name }}</td></tr>
+      <tr><td class="k">Company:</td><td>{{ r.company }}</td></tr>
+      <tr><td class="k">Contact Person:</td><td>{{ r.contact_person }}</td></tr>
+      <tr><td class="k">Phone / Email:</td><td>{{ r.phone_email }}</td></tr>
+      <tr><td class="k">Address:</td><td>{{ r.address|linebreaksbr }}</td></tr>
+    </table></div>
+
+  <div class="sec"><div class="sec-h">3.&nbsp; EQUIPMENT IDENTIFICATION</div>
+    <table class="grid">
+      <tr><th style="width:52mm">FIELD</th><th>UNIT 1</th><th>UNIT 2</th></tr>
+      {% for label, v1, v2 in unit_rows %}<tr><td>{{ label }}</td><td>{{ v1|default_if_none:"" }}</td><td>{{ v2|default_if_none:"" }}</td></tr>{% endfor %}
+    </table>
+    <div class="legend">Condition Rating: G = Good &nbsp;|&nbsp; F = Fair - Monitor &nbsp;|&nbsp; A = Attention Required &nbsp;|&nbsp; C = Critical &nbsp;|&nbsp; N/A</div>
+  </div>
+
+  {% for title, items in checklist_sections %}
+  <div class="sec"><div class="sec-h">{{ title }}</div>
+    <table class="grid">
+      <tr><th style="width:11mm">NO.</th><th>INSPECTION ITEM</th><th style="width:16mm">RATING</th><th style="width:66mm">FINDINGS / COMMENTS</th></tr>
+      {% for c in items %}<tr><td>{{ c.item_code }}</td><td>{{ c.item_name }}</td>
+        <td><span class="rating r-{{ c.rating }}">{% if c.rating == "NA" %}N/A{% else %}{{ c.rating }}{% endif %}</span></td><td>{{ c.findings }}</td></tr>{% endfor %}
+    </table></div>
+  {% endfor %}
+
+  <div class="sec"><div class="sec-h">6.&nbsp; OPERATIONAL TEST RESULTS</div>
+    <table class="grid">
+      <tr><th>PARAMETER</th><th style="width:30mm">AT IDLE</th><th style="width:30mm">AT RATED LOAD</th><th style="width:36mm">SPEC / STATUS</th></tr>
+      {% for x in r.readings.all %}<tr><td>{{ x.parameter }}</td><td>{{ x.at_idle }}</td><td>{{ x.at_rated_load }}</td><td>{{ x.spec_status }}</td></tr>{% endfor %}
+    </table></div>
+
+  <div class="sec"><div class="sec-h">ACTIVE FAULT CODES FOUND &nbsp;(SPN / FMI)</div>
+    <table class="grid">
+      <tr><th style="width:28mm">CODE</th><th>DESCRIPTION</th><th style="width:32mm">SOURCE</th><th style="width:26mm">ACTIVE / LOGGED</th></tr>
+      {% for f in r.fault_codes.all %}<tr><td>{{ f.code }}</td><td>{{ f.description }}</td><td>{{ f.source }}</td><td>{{ f.get_status_display }}</td></tr>
+      {% empty %}<tr><td colspan="4" class="muted">No fault codes found.</td></tr>{% endfor %}
+    </table></div>
+
+  <div class="sec"><div class="sec-h">7.&nbsp; SERVICE / MAINTENANCE PERFORMED</div>
+    <div style="margin:1mm 0 2mm"><b>Service Type:</b> &nbsp;
+      {% for s in service_types %}<span class="tick">{% if r.service_interval == s %}✓{% endif %}</span>{{ s }} &nbsp; {% endfor %}
+      <span class="tick">{% if service_other %}✓{% endif %}</span>Other: {{ service_other }}</div>
+    <div class="tasks">
+      {% for t, done in task_rows %}<div><span class="tick">{% if done %}✓{% endif %}</span>{{ t }}</div>{% endfor %}
+      <div><span class="tick">{% if task_other %}✓{% endif %}</span>Other: {{ task_other }}</div>
+    </div></div>
+
+  <div class="sec"><div class="sec-h">FLUIDS &amp; PARTS USED</div>
+    <table class="grid">
+      <tr><th>FLUID / PART</th><th>TYPE / PART NO.</th><th style="width:22mm">QTY</th><th style="width:40mm">CONDITION</th></tr>
+      {% for p in r.parts_used.all %}<tr><td>{{ p.fluid_or_part }}</td><td>{{ p.type_or_part_no }}</td><td>{{ p.qty }}</td><td>{{ p.condition }}</td></tr>
+      {% empty %}<tr><td colspan="4" class="muted">None recorded.</td></tr>{% endfor %}
+    </table></div>
+
+  {% if r.mechanic_notes %}<div class="sec"><div class="sec-h">MECHANIC NOTES &amp; RECOMMENDATIONS</div><div style="padding:1mm 1.5mm; line-height:1.5">{{ r.mechanic_notes|linebreaksbr }}</div></div>{% endif %}
+
+  {% if photos %}<div class="sec" style="page-break-inside:auto"><div class="sec-h">INSPECTION PHOTOS</div>
+    <div class="photos">{% for p in photos %}<div class="photo"><img src="{{ p.src }}"><div class="cap">{{ forloop.counter }}. {{ p.caption }}</div></div>{% endfor %}</div></div>{% endif %}
+
+  <div class="sec"><div class="sec-h">SIGN-OFF</div>
+    <div class="signs">
+      <div class="sign"><b>Mechanic / Technician</b>
+        {% if mechanic_sig %}<img src="{{ mechanic_sig }}">{% else %}<div class="blank"></div>{% endif %}
+        Name: {{ mechanic_name }}<br><span class="muted">Date: {{ r.inspection_date|date:"d / m / Y" }}</span></div>
+      <div class="sign"><b>Client / Chief Engineer</b>
+        {% if client_sig %}<img src="{{ client_sig }}">{% else %}<div class="blank"></div>{% endif %}
+        Name: {{ r.client_signed_name }}<br><span class="muted">Date: {{ r.inspection_date|date:"d / m / Y" }}</span></div>
+    </div></div>
+</main>
+</body></html>

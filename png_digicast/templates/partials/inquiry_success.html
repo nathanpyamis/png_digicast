@@ -1,7 +1,0 @@
-{% if success %}
-  <div class="success-banner" role="status">
-    <strong>Thank you{% if success.name %}, {{ success.name }}{% endif %} — your request has been received.</strong>
-    <p>Reference #{{ success.reference }} &bull; {{ success.service }}. Our Lae team usually replies within one business day. For a faster answer, send us the details on WhatsApp now.</p>
-    <a href="{{ success.whatsapp_url }}" class="btn-solid is-whatsapp" target="_blank" rel="noopener">Continue on WhatsApp &rarr; {{ SITE_PHONE_DISPLAY }}</a>
-  </div>
-{% endif %}

@@ -1,0 +1,569 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#d4a017" />
+  <link rel="manifest" href="{% static 'manifest.json' %}" />
+  <link rel="icon" href="{% static 'icons/icon-192.png' %}" />
+  <link rel="apple-touch-icon" href="{% static 'icons/apple-touch-icon.png' %}" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="S&amp;S Inspect" />
+  <title>Steven &amp; Sons - Inspection &amp; Service Report</title>
+  <!-- Libraries are served from our own server (static/vendor) so the service worker can cache them for offline use. -->
+  <script src="{% static 'vendor/tailwind-browser.js' %}"></script>
+  <script src="{% static 'vendor/dexie.min.js' %}"></script>
+  <script src="{% static 'vendor/signature_pad.min.js' %}"></script>
+  <script src="{% static 'js/offline-sync.js' %}"></script>
+  <script defer src="{% static 'vendor/alpine.min.js' %}"></script>
+  <style>
+    [x-cloak] { display: none !important; }
+    .fld { width: 100%; margin-top: .25rem; background: #18181b; border: 1px solid #3f3f46; border-radius: .5rem; padding: .6rem; font-size: .875rem; color: #f4f4f5; }
+    .fld:focus { outline: none; border-color: #d4a017; }
+    .fld-sm { width: 100%; background: #18181b; border: 1px solid #3f3f46; border-radius: .4rem; padding: .45rem; font-size: .75rem; color: #f4f4f5; }
+    .lbl { font-size: .75rem; color: #a1a1aa; }
+    .sec { background: #27272a; border: 1px solid #3f3f46; border-radius: .75rem; overflow: hidden; }
+    .sec-h { background: #d4a017; color: #18181b; font-weight: 800; font-size: .8rem; letter-spacing: .04em; text-transform: uppercase; padding: .55rem 1rem; }
+    .sec-b { padding: 1rem; }
+    .pill { padding: .55rem .25rem; border-radius: .5rem; font-weight: 700; font-size: .75rem; border: 1px solid #3f3f46; background: #18181b; color: #d4d4d8; }
+    .pill-on { background: #d4a017; color: #18181b; border-color: #d4a017; }
+  </style>
+</head>
+<body class="bg-zinc-900 text-zinc-100" style="padding-bottom: calc(9rem + env(safe-area-inset-bottom))" x-data="inspectionApp()" x-init="initApp()">
+
+  <!-- Header, like the paper letterhead -->
+  <header class="sticky top-0 z-30 bg-zinc-950 border-b-2 border-amber-500 px-4 py-2.5 flex justify-between items-center gap-3" style="padding-top: calc(.6rem + env(safe-area-inset-top))">
+    <img src="{% static 'img/logo-300.png' %}" class="w-10 h-10 rounded-full bg-white" alt="">
+    <div class="flex-1">
+      <h1 class="text-base font-bold tracking-wide">STEVEN &amp; SONS LTD</h1>
+      <p class="text-[10px] text-zinc-400">Marine &amp; Power Generation Services | Port Moresby, PNG</p>
+      <p class="text-[11px] font-semibold text-amber-400" x-text="'Inspection & Service Report · ' + form.report_no"></p>
+    </div>
+    <div class="flex flex-col items-end gap-1 text-xs">
+      <span class="px-2 py-1 rounded-full font-semibold"
+            :class="online ? 'bg-emerald-900/60 text-emerald-300' : 'bg-amber-900/60 text-amber-300'"
+            x-text="online ? 'Online' : 'Offline Mode'"></span>
+      <span x-show="pendingCount > 0" x-cloak
+            @click="manualSync()"
+            class="px-2 py-1 rounded-full bg-red-900/70 text-red-200 cursor-pointer"
+            x-text="failedCount ? (failedCount + ' Need fixing') : (pendingCount + ' Queued')"></span>
+    </div>
+  </header>
+
+  <main class="p-3 space-y-4 max-w-2xl mx-auto">
+
+    <!-- 1. Job & Customer Information -->
+    <section class="sec">
+      <h2 class="sec-h">1. Job &amp; Customer Information</h2>
+      <div class="sec-b space-y-3">
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="lbl">Report No.</label><input type="text" x-model="form.report_no" class="fld" /></div>
+          <div><label class="lbl">Date of Inspection</label><input type="date" x-model="form.inspection_date" class="fld" /></div>
+        </div>
+        <div><label class="lbl">Vessel / Site Name</label><input type="text" x-model="form.vessel_or_site" placeholder="e.g. MV Pacific Star" class="fld" /></div>
+        <div><label class="lbl">Location / Port</label><input type="text" x-model="form.location_port" placeholder="e.g. Lae Port" class="fld" /></div>
+        <div>
+          <label class="lbl">Job Type</label>
+          <div class="grid grid-cols-2 gap-1.5 mt-1">
+            <template x-for="jt in JOB_TYPES" :key="jt[0]">
+              <button type="button" class="pill" :class="form.job_type === jt[0] && 'pill-on'"
+                      @click="form.job_type = jt[0]" x-text="jt[1]"></button>
+            </template>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Customer Information -->
+    <section class="sec">
+      <h2 class="sec-h">2. Customer Information</h2>
+      <div class="sec-b space-y-3">
+        <div><label class="lbl">Customer Name</label><input type="text" x-model="form.customer_name" class="fld" /></div>
+        <div><label class="lbl">Company</label><input type="text" x-model="form.company" class="fld" /></div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="lbl">Contact Person</label><input type="text" x-model="form.contact_person" class="fld" /></div>
+          <div><label class="lbl">Phone / Email</label><input type="text" x-model="form.phone_email" class="fld" /></div>
+        </div>
+        <div><label class="lbl">Address</label><textarea x-model="form.address" rows="2" class="fld"></textarea></div>
+      </div>
+    </section>
+
+    <!-- 3. Equipment Identification (Unit 1 | Unit 2 columns, as on paper) -->
+    <section class="sec">
+      <h2 class="sec-h">3. Equipment Identification</h2>
+      <div class="sec-b space-y-3">
+        <div class="grid grid-cols-2 gap-2 text-[11px] font-bold text-amber-400 uppercase">
+          <div>Unit 1</div><div>Unit 2 <span class="text-zinc-500 normal-case font-normal">(if any)</span></div>
+        </div>
+        <div>
+          <label class="lbl">Application</label>
+          <div class="grid grid-cols-2 gap-2 mt-1">
+            <template x-for="u in form.units" :key="u.unit_number">
+              <div class="grid grid-cols-2 gap-1">
+                <button type="button" class="pill" :class="u.application === 'marine' && 'pill-on'" @click="u.application = 'marine'">Marine</button>
+                <button type="button" class="pill" :class="u.application === 'genset' && 'pill-on'" @click="u.application = 'genset'">Genset</button>
+              </div>
+            </template>
+          </div>
+        </div>
+        <template x-for="f in UNIT_FIELDS" :key="f.key">
+          <div>
+            <label class="lbl" x-text="f.label"></label>
+            <div class="grid grid-cols-2 gap-2">
+              <template x-for="u in form.units" :key="u.unit_number">
+                <input :type="f.type || 'text'" :step="f.type === 'number' ? '0.1' : null"
+                       :inputmode="f.type === 'number' ? 'decimal' : null"
+                       x-model="u[f.key]" :placeholder="f.ph || ''" class="fld" />
+              </template>
+            </div>
+          </div>
+        </template>
+      </div>
+    </section>
+
+    <!-- Condition rating legend -->
+    <div class="text-[11px] text-zinc-400 bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 leading-relaxed">
+      <b class="text-zinc-200">Condition Rating:</b>
+      <span class="text-emerald-400 font-bold">G</span> = Good ·
+      <span class="text-yellow-300 font-bold">F</span> = Fair - Monitor ·
+      <span class="text-orange-400 font-bold">A</span> = Attention Required ·
+      <span class="text-red-400 font-bold">C</span> = Critical ·
+      <span class="font-bold">N/A</span>
+    </div>
+
+    <!-- 4 & 5. Checklists -->
+    <template x-for="sec in CHECK_SECTIONS" :key="sec.id">
+      <section class="sec">
+        <h2 class="sec-h" x-text="sec.title"></h2>
+        <div class="sec-b space-y-3">
+          <template x-for="item in form.checklist_items.filter(i => i.section === sec.id)" :key="item.item_code">
+            <div class="border-b border-zinc-700 pb-3 last:border-none last:pb-0 space-y-2">
+              <div class="text-sm font-medium">
+                <span class="text-amber-400 font-bold mr-1" x-text="item.item_code"></span>
+                <span x-text="item.item_name"></span>
+              </div>
+              <div class="grid grid-cols-5 gap-1.5">
+                <template x-for="code in ['G', 'F', 'A', 'C', 'NA']">
+                  <button type="button" @click="item.rating = code" class="pill"
+                          :style="item.rating === code ? RATING_COLORS[code] : ''"
+                          x-text="code === 'NA' ? 'N/A' : code"></button>
+                </template>
+              </div>
+              <input type="text" x-model="item.findings" placeholder="Findings / comments..." class="fld-sm" />
+            </div>
+          </template>
+        </div>
+      </section>
+    </template>
+
+    <!-- 6. Operational Test Results -->
+    <section class="sec">
+      <h2 class="sec-h">6. Operational Test Results</h2>
+      <div class="sec-b space-y-3">
+        <template x-for="r in form.readings" :key="r.parameter">
+          <div class="border-b border-zinc-700 pb-3 last:border-none last:pb-0">
+            <div class="text-sm font-medium mb-1.5" x-text="r.parameter"></div>
+            <div class="grid grid-cols-3 gap-1.5">
+              <div><div class="text-[10px] text-zinc-500 uppercase">At Idle</div><input type="text" x-model="r.at_idle" class="fld-sm" /></div>
+              <div><div class="text-[10px] text-zinc-500 uppercase">At Rated Load</div><input type="text" x-model="r.at_rated_load" class="fld-sm" /></div>
+              <div><div class="text-[10px] text-zinc-500 uppercase">Spec / Status</div><input type="text" x-model="r.spec_status" class="fld-sm" /></div>
+            </div>
+          </div>
+        </template>
+      </div>
+    </section>
+
+    <!-- Active Fault Codes -->
+    <section class="sec">
+      <h2 class="sec-h">Active Fault Codes Found (SPN / FMI)</h2>
+      <div class="sec-b space-y-3">
+        <p class="text-xs text-zinc-500" x-show="form.fault_codes.length === 0">No fault codes recorded.</p>
+        <template x-for="(fc, i) in form.fault_codes" :key="i">
+          <div class="bg-zinc-900/60 border border-zinc-700 rounded-lg p-2.5 space-y-2">
+            <div class="grid grid-cols-2 gap-2">
+              <input type="text" x-model="fc.code" placeholder="Code e.g. 110-0" class="fld-sm" />
+              <input type="text" x-model="fc.source" placeholder="Source e.g. ECM" class="fld-sm" />
+            </div>
+            <input type="text" x-model="fc.description" placeholder="Description" class="fld-sm" />
+            <div class="flex items-center gap-1.5">
+              <button type="button" class="pill flex-1" :class="fc.status === 'active' && 'pill-on'" @click="fc.status = 'active'">Active</button>
+              <button type="button" class="pill flex-1" :class="fc.status === 'logged' && 'pill-on'" @click="fc.status = 'logged'">Logged</button>
+              <button type="button" class="text-xs text-red-400 px-2" @click="form.fault_codes.splice(i, 1)">Remove</button>
+            </div>
+          </div>
+        </template>
+        <button type="button" @click="form.fault_codes.push({ code: '', description: '', source: '', status: 'active' })"
+                class="w-full py-2.5 border-2 border-dashed border-amber-500/60 rounded-lg text-amber-400 text-sm font-semibold">+ Add Fault Code</button>
+      </div>
+    </section>
+
+    <!-- 7. Service / Maintenance Performed -->
+    <section class="sec">
+      <h2 class="sec-h">7. Service / Maintenance Performed</h2>
+      <div class="sec-b space-y-3">
+        <div>
+          <label class="lbl">Service Type</label>
+          <div class="grid grid-cols-5 gap-1.5 mt-1">
+            <template x-for="s in ['250H', '500H', '1000H', '2000H', 'Other']">
+              <button type="button" class="pill" :class="serviceType === s && 'pill-on'"
+                      @click="serviceType = (serviceType === s ? '' : s)" x-text="s"></button>
+            </template>
+          </div>
+          <input type="text" x-show="serviceType === 'Other'" x-cloak x-model="serviceOther" placeholder="Other service type..." class="fld" />
+        </div>
+        <div class="space-y-1">
+          <template x-for="t in SERVICE_TASKS" :key="t">
+            <label class="flex items-center gap-3 py-1.5 text-sm">
+              <input type="checkbox" :value="t" x-model="tasksChecked" class="w-5 h-5 accent-amber-500" />
+              <span x-text="t"></span>
+            </label>
+          </template>
+          <label class="flex items-center gap-3 py-1.5 text-sm">
+            <input type="checkbox" x-model="taskOtherOn" class="w-5 h-5 accent-amber-500" />
+            <span>Other</span>
+          </label>
+          <input type="text" x-show="taskOtherOn" x-cloak x-model="taskOther" placeholder="Describe other work done..." class="fld" />
+        </div>
+      </div>
+    </section>
+
+    <!-- Fluids & Parts Used -->
+    <section class="sec">
+      <h2 class="sec-h">Fluids &amp; Parts Used</h2>
+      <div class="sec-b space-y-3">
+        <p class="text-xs text-zinc-500" x-show="form.parts_used.length === 0">No fluids or parts recorded.</p>
+        <template x-for="(p, i) in form.parts_used" :key="i">
+          <div class="bg-zinc-900/60 border border-zinc-700 rounded-lg p-2.5 space-y-2">
+            <div class="grid grid-cols-2 gap-2">
+              <input type="text" x-model="p.fluid_or_part" placeholder="Fluid / Part" class="fld-sm" />
+              <input type="text" x-model="p.type_or_part_no" placeholder="Type / Part No." class="fld-sm" />
+            </div>
+            <div class="grid grid-cols-[1fr_2fr_auto] gap-2 items-center">
+              <input type="text" x-model="p.qty" placeholder="Qty" class="fld-sm" />
+              <input type="text" x-model="p.condition" placeholder="Condition" class="fld-sm" />
+              <button type="button" class="text-xs text-red-400 px-1" @click="form.parts_used.splice(i, 1)">Remove</button>
+            </div>
+          </div>
+        </template>
+        <button type="button" @click="form.parts_used.push({ fluid_or_part: '', type_or_part_no: '', qty: '', condition: '' })"
+                class="w-full py-2.5 border-2 border-dashed border-amber-500/60 rounded-lg text-amber-400 text-sm font-semibold">+ Add Fluid / Part</button>
+      </div>
+    </section>
+
+    <!-- Notes (not on the 2 pages provided - placement is a guess) -->
+    <section class="sec">
+      <h2 class="sec-h">Mechanic Notes &amp; Recommendations</h2>
+      <div class="sec-b"><textarea x-model="form.mechanic_notes" rows="4" placeholder="Findings summary, recommendations, follow-up work..." class="fld"></textarea></div>
+    </section>
+
+    <!-- Photos -->
+    <section class="sec">
+      <h2 class="sec-h">Inspection Photos</h2>
+      <div class="sec-b space-y-3">
+        <label class="flex items-center justify-center gap-2 w-full py-3 bg-zinc-900 border-2 border-dashed border-amber-500/60 rounded-xl text-amber-400 font-semibold text-sm cursor-pointer">
+          <span>+ Take / Attach Photo</span>
+          <input type="file" accept="image/*" capture="environment" multiple @change="handlePhotos($event)" class="hidden" />
+        </label>
+        <div class="grid grid-cols-2 gap-3" x-show="form.photos.length > 0">
+          <template x-for="(photo, pIdx) in form.photos" :key="pIdx">
+            <div class="bg-zinc-900 rounded-lg p-2 border border-zinc-700 space-y-2">
+              <img :src="photo.image" class="w-full h-28 object-cover rounded" />
+              <input type="text" x-model="photo.caption" placeholder="Caption..." class="fld-sm" />
+              <button type="button" @click="form.photos.splice(pIdx, 1)" class="text-xs text-red-400">Remove</button>
+            </div>
+          </template>
+        </div>
+      </div>
+    </section>
+
+    <!-- Sign-off -->
+    <section class="sec">
+      <h2 class="sec-h">Sign-Off</h2>
+      <div class="sec-b space-y-4">
+        <div class="space-y-1.5">
+          <div class="flex justify-between items-center">
+            <label class="lbl">Mechanic / Technician signature</label>
+            <button type="button" @click="clearSignature('mechanic')" class="text-xs text-zinc-400 underline">Clear</button>
+          </div>
+          <div class="bg-white rounded-lg overflow-hidden"><canvas id="mechanic-signature-canvas" class="w-full h-36 touch-none"></canvas></div>
+          <p class="text-[10px] text-zinc-500">You can also sign later from Reports before sending the PDF.</p>
+        </div>
+        <div class="space-y-1.5">
+          <div class="flex justify-between items-center">
+            <label class="lbl">Client / Chief Engineer signature</label>
+            <button type="button" @click="clearSignature('client')" class="text-xs text-zinc-400 underline">Clear</button>
+          </div>
+          <div class="bg-white rounded-lg overflow-hidden"><canvas id="signature-canvas" class="w-full h-36 touch-none"></canvas></div>
+          <input type="text" x-model="form.client_signed_name" placeholder="Client / Chief Engineer name" class="fld" />
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Fixed Bottom Submit Bar -->
+  <footer class="fixed inset-x-0 z-30 bg-zinc-950/95 border-t border-zinc-800 p-3" style="bottom: calc(3.6rem + env(safe-area-inset-bottom))">
+    <div class="max-w-2xl mx-auto flex gap-3">
+      <button type="button" @click="submitReport()" :disabled="saving"
+              class="w-full py-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-sm shadow-lg">
+        <span x-text="saving ? 'Saving...' : (online ? 'Submit & Sync Report' : 'Save Offline to Queue')"></span>
+      </button>
+    </div>
+  </footer>
+
+  {% include "nav.html" %}
+
+  <script>
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js");
+    }
+
+    // ---- Paper form content (Steven & Sons Inspection & Service Maintenance Report) ----
+    const JOB_TYPES = [["inspection", "Inspection"], ["scheduled", "Scheduled Service"], ["breakdown", "Breakdown"], ["commissioning", "Commissioning"]];
+
+    const UNIT_FIELDS = [
+      { key: "engine_make_model", label: "Engine Make / Model", ph: "e.g. CAT 3508B" },
+      { key: "engine_serial_no", label: "Engine Serial No. (ESN)" },
+      { key: "arrangement_no", label: "Arrangement No." },
+      { key: "alternator_genset_model", label: "Alternator / Genset Model" },
+      { key: "genset_serial_no", label: "Genset Serial No." },
+      { key: "rating_spec", label: "Rating: kW / kVA / RPM" },
+      { key: "engine_hours_smu", label: "Engine Hours (SMU)", type: "number" },
+      { key: "location_onboard", label: "Location Onboard" },
+      { key: "last_service_info", label: "Last Service Date / Hours" },
+    ];
+
+    const CHECK_SECTIONS = [
+      { id: "4_engine", title: "4. Inspection Checklist - Engine", items: [
+        "Engine General / Leaks / Mounts",
+        "Engine Oil Level & Condition",
+        "Coolant Level / Hoses / Clamps / Leaks",
+        "Fuel System / Filters / Lines / Leaks",
+        "Air Intake / Air Filter / Turbo / Aftercooler",
+        "Exhaust / Manifold / Muffler / Leaks",
+        "Belts / Pulleys / Tensioner",
+        "Starting System / Starter / Batteries",
+        "Charging Alternator / Voltage",
+        "ECM / Harness / Sensors / J1939 CAN",
+        "Vibration / Noise / Smoke Colour",
+        "Crankcase Breather / Blow-by",
+        "Jacket Water Heater / Pre-lube Pump",
+        "Safety Shutdowns Tested",
+      ] },
+      { id: "5_marine_genset", title: "5. Marine Gear / Genset Specific", items: [
+        "Marine Gear Model / Oil Level / Condition",
+        "Gear Oil Cooler / Lines / Leaks",
+        "Shaft Coupling / Alignment",
+        "Trolling Valve / Clutch Ahead / Astern",
+        "Seawater Pump / Impeller / Heat Exchanger",
+        "Alternator Windings / Megger (IR)",
+        "AVR / Excitation / Brushes / Slip Rings",
+        "Main Breaker / Contactor / Cabling",
+        "Control Panel / Governor / V & Hz Stability",
+        "Load Test: No Load / 50% / 75% / 100%",
+      ] },
+    ];
+
+    const READING_PARAMS = [
+      "Engine Speed (RPM)", "Oil Pressure (kPa / psi)", "Coolant Temp (deg C)", "Fuel Pressure (kPa)",
+      "Boost Pressure (kPa)", "Exhaust Temp Avg (deg C)", "Battery Voltage (V)",
+      "Genset Output (V / Hz / A / kW)", "Leak Test: Oil / Fuel / Coolant",
+    ];
+
+    const SERVICE_TASKS = [
+      "Engine oil drained and replaced", "Oil filter(s) replaced", "Fuel filter(s) replaced",
+      "Air filter cleaned / replaced", "Coolant checked / topped up / replaced",
+    ];
+
+    const RATING_COLORS = {
+      G: "background:#059669;border-color:#059669;color:#fff",
+      F: "background:#facc15;border-color:#facc15;color:#18181b",
+      A: "background:#f97316;border-color:#f97316;color:#18181b",
+      C: "background:#dc2626;border-color:#dc2626;color:#fff",
+      NA: "background:#71717a;border-color:#71717a;color:#fff",
+    };
+
+    // Placeholder number until the server issues sequential numbers.
+    function newReportNo() {
+      return "SRV-" + new Date().getFullYear() + "-" + crypto.randomUUID().slice(0, 6).toUpperCase();
+    }
+
+    function blankUnit(n) {
+      const u = { unit_number: n, application: "marine" };
+      UNIT_FIELDS.forEach((f) => { u[f.key] = f.type === "number" ? null : ""; });
+      return u;
+    }
+
+    function blankForm() {
+      return {
+        id: crypto.randomUUID(),
+        report_no: newReportNo(),
+        inspection_date: new Date().toISOString().split("T")[0],
+        vessel_or_site: "", location_port: "", job_type: "inspection",
+        customer_name: "", company: "", contact_person: "", phone_email: "", address: "",
+        units: [blankUnit(1), blankUnit(2)],
+        checklist_items: CHECK_SECTIONS.flatMap((s) => s.items.map((name, i) => ({
+          section: s.id, item_code: `${s.id[0]}.${i + 1}`, item_name: name, rating: "NA", findings: "",
+        }))),
+        readings: READING_PARAMS.map((p) => ({ parameter: p, at_idle: "", at_rated_load: "", spec_status: "" })),
+        fault_codes: [],
+        service_interval: "",
+        tasks_completed: [],
+        parts_used: [],
+        mechanic_notes: "",
+        photos: [],
+        client_signature: null,
+        client_signed_name: "",
+        mechanic_signature: null,
+      };
+    }
+
+    // Unit 2 counts as used once any text field in it is filled in.
+    function unitUsed(u) {
+      return UNIT_FIELDS.some((f) => u[f.key] !== null && String(u[f.key]).trim() !== "");
+    }
+
+    function inspectionApp() {
+      return {
+        JOB_TYPES, UNIT_FIELDS, CHECK_SECTIONS, SERVICE_TASKS, RATING_COLORS,
+        online: navigator.onLine,
+        saving: false,
+        pendingCount: 0,
+        failedCount: 0,
+        sigPad: null,
+        mechPad: null,
+        form: blankForm(),
+        // Section 7 helpers, merged into the payload on submit
+        serviceType: "", serviceOther: "",
+        tasksChecked: [], taskOtherOn: false, taskOther: "",
+
+        async initApp() {
+          window.addEventListener("online", async () => {
+            this.online = true;
+            await flushOutbox();
+            await this.refreshQueueCount();
+          });
+          window.addEventListener("offline", () => { this.online = false; });
+          // White background so the saved PNG isn't transparent (it prints on the PDF).
+          const makePad = (id) => {
+            const canvas = document.getElementById(id);
+            const pad = new SignaturePad(canvas, { penColor: "#111827", backgroundColor: "#ffffff" });
+            // Size the canvas for the phone's pixel density so the signature is sharp, not blurry.
+            const fit = () => {
+              const ratio = Math.max(window.devicePixelRatio || 1, 1);
+              const data = pad.toData();
+              canvas.width = canvas.offsetWidth * ratio;
+              canvas.height = canvas.offsetHeight * ratio;
+              canvas.getContext("2d").scale(ratio, ratio);
+              pad.clear();
+              pad.fromData(data); // keep the signature when the phone rotates
+            };
+            fit();
+            window.addEventListener("resize", fit);
+            return pad;
+          };
+          this.sigPad = makePad("signature-canvas");
+          this.mechPad = makePad("mechanic-signature-canvas");
+          await flushOutbox();
+          await this.refreshQueueCount();
+        },
+
+        async refreshQueueCount() {
+          this.pendingCount = await db.outbox.count();
+          this.failedCount = await db.outbox.where("status").equals("error").count();
+        },
+
+        async handlePhotos(event) {
+          const files = Array.from(event.target.files);
+          for (const file of files) {
+            const compressedDataUrl = await compressImageFile(file, 1280, 0.72);
+            this.form.photos.push({ image: compressedDataUrl, caption: "" });
+          }
+          event.target.value = "";
+        },
+
+        clearSignature(which) {
+          if (which !== "mechanic" && this.sigPad) this.sigPad.clear();
+          if (which !== "client" && this.mechPad) this.mechPad.clear();
+        },
+
+        async manualSync() {
+          const res = await flushOutbox();
+          await this.refreshQueueCount();
+          let msg = `Synced: ${res.synced} | Pending: ${res.pending}`;
+          if (res.errors.length) msg += "\n\nRejected by server:\n" + res.errors.map((e) => `${e.report_no}: ${e.message}`).join("\n");
+          alert(msg);
+        },
+
+        // Catch missing required fields now, while the mechanic is still on the vessel,
+        // instead of the server rejecting the report hours later when signal returns.
+        missingFields() {
+          const f = this.form, missing = [];
+          const need = { report_no: "Report No.", inspection_date: "Date of Inspection", vessel_or_site: "Vessel / Site Name",
+                         location_port: "Location / Port", customer_name: "Customer Name" };
+          for (const [k, label] of Object.entries(need)) if (!String(f[k] || "").trim()) missing.push(label);
+          f.units.forEach((u) => {
+            if (u.unit_number > 1 && !unitUsed(u)) return;
+            if (!u.engine_make_model.trim()) missing.push(`Unit ${u.unit_number} Engine Make / Model`);
+            if (!u.engine_serial_no.trim()) missing.push(`Unit ${u.unit_number} Engine Serial No.`);
+          });
+          if (this.serviceType === "Other" && !this.serviceOther.trim()) missing.push("Service Type (Other)");
+          return missing;
+        },
+
+        buildPayload() {
+          const p = JSON.parse(JSON.stringify(this.form));
+          p.units = p.units.filter((u) => u.unit_number === 1 || unitUsed(u));
+          // An emptied number box comes through as "" - the server wants null.
+          p.units.forEach((u) => { if (u.engine_hours_smu === "") u.engine_hours_smu = null; });
+          p.fault_codes = p.fault_codes.filter((fc) => fc.code.trim() || fc.description.trim());
+          p.parts_used = p.parts_used.filter((x) => x.fluid_or_part.trim() || x.type_or_part_no.trim());
+          p.service_interval = this.serviceType === "Other" ? `Other: ${this.serviceOther.trim()}` : this.serviceType;
+          p.tasks_completed = [...this.tasksChecked];
+          if (this.taskOtherOn && this.taskOther.trim()) p.tasks_completed.push(`Other: ${this.taskOther.trim()}`);
+          return p;
+        },
+
+        resetForm() {
+          this.form = blankForm();
+          this.serviceType = ""; this.serviceOther = "";
+          this.tasksChecked = []; this.taskOtherOn = false; this.taskOther = "";
+          this.clearSignature();
+          window.scrollTo(0, 0);
+        },
+
+        async submitReport() {
+          const missing = this.missingFields();
+          if (missing.length) { alert("Please fill in:\n- " + missing.join("\n- ")); return; }
+          this.saving = true;
+          try {
+            if (this.sigPad && !this.sigPad.isEmpty()) {
+              this.form.client_signature = this.sigPad.toDataURL("image/png");
+            }
+            if (this.mechPad && !this.mechPad.isEmpty()) {
+              this.form.mechanic_signature = this.mechPad.toDataURL("image/png");
+            }
+            const payload = this.buildPayload();
+            const result = await saveAndSyncReport(payload);
+            await this.refreshQueueCount();
+            const mine = result.errors.find((e) => e.report_no === payload.report_no);
+            if (mine) {
+              alert("Server rejected this report. Fix it and submit again:\n" + mine.message);
+              await db.outbox.delete(payload.id); // keep the form, drop the bad copy
+              await this.refreshQueueCount();
+              return;
+            }
+            alert(result.pending === 0 ? "Report synced to server!" : "Saved offline! It will auto-sync when signal returns.");
+            // Start a fresh report so the next one doesn't overwrite the queued one.
+            this.resetForm();
+          } finally {
+            this.saving = false;
+          }
+        }
+      };
+    }
+  </script>
+</body>
+</html>

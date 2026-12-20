@@ -1,0 +1,8 @@
+<nav class="fixed bottom-0 inset-x-0 z-40 bg-zinc-950 border-t border-zinc-800 grid grid-cols-4 text-[11px] font-semibold" style="padding-bottom: env(safe-area-inset-bottom)">
+  {% with n=nav|default:"" %}
+  <a href="{% url 'report_form' %}" class="py-2.5 text-center {% if n == 'new' %}text-amber-400{% else %}text-zinc-400{% endif %}"><div class="text-lg leading-none">＋</div>New Report</a>
+  <a href="{% url 'report_list' %}" class="py-2.5 text-center {% if n == 'reports' %}text-amber-400{% else %}text-zinc-400{% endif %}"><div class="text-lg leading-none">☰</div>Reports</a>
+  <a href="{% url 'quote_list' %}" class="py-2.5 text-center {% if n == 'quote' %}text-amber-400{% else %}text-zinc-400{% endif %}"><div class="text-lg leading-none">✎</div>Quotations</a>
+  <a href="{% url 'invoice_list' %}" class="py-2.5 text-center {% if n == 'invoice' %}text-amber-400{% else %}text-zinc-400{% endif %}"><div class="text-lg leading-none">K</div>Invoices</a>
+  {% endwith %}
+</nav>

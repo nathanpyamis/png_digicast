@@ -1,0 +1,52 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0d2347" />
+  <link rel="manifest" href="{% static 'manifest.json' %}" />
+  <link rel="icon" href="{% static 'icons/icon-192.png' %}" />
+  <link rel="apple-touch-icon" href="{% static 'icons/apple-touch-icon.png' %}" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="S&amp;S Inspect" />
+  <title>{% block title %}Steven &amp; Sons{% endblock %}</title>
+  <script src="{% static 'vendor/tailwind-browser.js' %}"></script>
+  <script defer src="{% static 'vendor/alpine.min.js' %}"></script>
+  <style>
+    [x-cloak] { display: none !important; }
+    .fld { width: 100%; margin-top: .25rem; background: #18181b; border: 1px solid #3f3f46; border-radius: .5rem; padding: .6rem; font-size: .875rem; color: #f4f4f5; }
+    .fld:focus { outline: none; border-color: #d4a017; }
+    .lbl { font-size: .75rem; color: #a1a1aa; }
+    .card { background: #27272a; border: 1px solid #3f3f46; border-radius: .75rem; }
+    .btn { display: flex; align-items: center; justify-content: center; gap: .5rem; padding: .8rem 1rem; border-radius: .75rem; font-weight: 700; font-size: .875rem; }
+    .btn-gold { background: #d4a017; color: #18181b; }
+    .btn-dark { background: #18181b; border: 1px solid #3f3f46; color: #f4f4f5; }
+    .badge { font-size: .65rem; font-weight: 700; padding: .15rem .5rem; border-radius: 999px; text-transform: uppercase; }
+  </style>
+  {% block head %}{% endblock %}
+</head>
+<body class="bg-zinc-900 text-zinc-100 min-h-screen" style="padding-bottom: calc(5rem + env(safe-area-inset-bottom))">
+  <header class="sticky top-0 z-30 bg-zinc-950 border-b-2 border-amber-500 px-4 py-2.5 flex items-center gap-3" style="padding-top: calc(.6rem + env(safe-area-inset-top))">
+    <img src="{% static 'img/logo-300.png' %}" class="w-9 h-9 rounded-full bg-white" alt="">
+    <div class="flex-1">
+      <div class="text-sm font-bold tracking-wide">STEVEN &amp; SONS</div>
+      <div class="text-[10px] text-amber-400">Genset and Marine Engine Specialist</div>
+    </div>
+    <a href="{% url 'logout' %}" onclick="event.preventDefault(); document.getElementById('logout-form').submit();" class="text-[11px] text-zinc-400 underline">Sign out</a>
+    <form id="logout-form" method="post" action="{% url 'logout' %}" class="hidden">{% csrf_token %}</form>
+  </header>
+
+  <main class="p-3 max-w-2xl mx-auto space-y-4">
+    {% for m in messages %}
+      <div class="rounded-lg px-3 py-2 text-sm {% if m.tags == 'error' %}bg-red-900/60 text-red-100{% elif m.tags == 'success' %}bg-emerald-900/60 text-emerald-100{% else %}bg-zinc-800 text-zinc-200{% endif %}">{{ m }}</div>
+    {% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+
+  {% include "nav.html" %}
+  <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js");</script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>
