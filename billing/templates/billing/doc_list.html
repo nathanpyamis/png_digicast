@@ -19,6 +19,7 @@
         <div class="font-bold text-amber-400 text-sm">{{ d.number }}</div>
         <div class="text-sm">{{ d.company_name }}</div>
         <div class="text-xs text-zinc-400">{{ d.project_vessel }}{% if d.project_vessel %} · {% endif %}{{ d.date|date:"d M Y" }}</div>
+        <div class="text-[11px] text-zinc-500">By {{ d.created_by.get_full_name|default:d.created_by.username }}</div>
       </div>
       <div class="text-right">
         <div class="font-bold">{{ d.total|kina }}</div>

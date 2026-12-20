@@ -39,6 +39,7 @@
 </div>
 
 {% if kind == "report" %}
+  {% if doc.mechanic == request.user or request.user.is_staff %}
   <form method="post" action="{% url 'sign_report' doc.pk %}" x-data="signer()" x-init="init()" @submit="save($event)" class="card p-3 space-y-2">
     {% csrf_token %}
     <input type="hidden" name="signature" x-ref="sig">
@@ -50,6 +51,9 @@
     <div class="bg-white rounded-lg overflow-hidden"><canvas x-ref="canvas" class="w-full h-32 touch-none"></canvas></div>
     <button class="btn btn-gold w-full">Save Signature</button>
   </form>
+  {% elif not doc.mechanic_signature %}
+  <p class="text-xs text-zinc-400">Waiting for {{ doc.mechanic.get_full_name|default:doc.mechanic.username }} to sign this report.</p>
+  {% endif %}
   <a href="{% url 'quote_new' %}?report={{ doc.pk }}" class="btn btn-dark w-full">Raise Quotation from this Report</a>
 {% elif kind == "quote" %}
   <div class="grid grid-cols-2 gap-2">

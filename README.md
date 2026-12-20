@@ -1,5 +1,7 @@
 # Steven & Sons Ltd - Field Inspection App
 
+**Deploying:** see [DEPLOY.md](DEPLOY.md) (Render, step by step).
+
 Django + DRF backend with an offline-first Android PWA for marine and
 power-generation inspection reports.
 
@@ -128,5 +130,5 @@ same on Android and iPhone without downloading the file.
 ## Not built yet
 
 - Supervisor dashboard (Django admin at /admin/ covers the basics).
-- Production settings (SECRET_KEY from env, DEBUG off, Postgres, R2/S3).
-- Production settings (SECRET_KEY from env, DEBUG off, Postgres, R2/S3).
+
+

@@ -2,7 +2,13 @@
 {% block title %}Inspection Reports{% endblock %}
 {% block content %}
 <div class="flex items-center justify-between"><h1 class="text-lg font-bold">Inspection Reports</h1></div>
-<form class="flex gap-2"><input name="q" value="{{ q }}" placeholder="Search report no, vessel, customer..." class="fld !mt-0"><button class="btn btn-dark">Search</button></form>
+<form class="space-y-2">
+  <div class="flex gap-2"><input name="q" value="{{ q }}" placeholder="Search report no, vessel, customer, mechanic..." class="fld !mt-0"><button class="btn btn-dark">Search</button></div>
+  <div class="flex gap-1.5 text-xs">
+    <a href="?q={{ q|urlencode }}" class="badge !text-xs !py-1 {% if not mine %}bg-amber-500 text-zinc-900{% else %}bg-zinc-800 text-zinc-300{% endif %}">All reports</a>
+    <a href="?q={{ q|urlencode }}&mine=1" class="badge !text-xs !py-1 {% if mine %}bg-amber-500 text-zinc-900{% else %}bg-zinc-800 text-zinc-300{% endif %}">Mine</a>
+  </div>
+</form>
 {% for r in reports %}
   <div class="card p-3 space-y-2">
     <div class="flex justify-between items-start gap-2">
@@ -10,6 +16,7 @@
         <div class="font-bold text-amber-400 text-sm">{{ r.report_no }}</div>
         <div class="text-sm">{{ r.vessel_or_site }} <span class="text-zinc-400">· {{ r.location_port }}</span></div>
         <div class="text-xs text-zinc-400">{{ r.company|default:r.customer_name }} · {{ r.inspection_date|date:"d M Y" }} · {{ r.get_job_type_display }}</div>
+        <div class="text-[11px] text-zinc-500">By {{ r.mechanic.get_full_name|default:r.mechanic.username }}{% if r.mechanic == request.user %} (you){% endif %}</div>
       </div>
       {% if r.mechanic_signature %}<span class="badge bg-emerald-900 text-emerald-200">Signed</span>{% else %}<span class="badge bg-zinc-700 text-zinc-300">Not signed</span>{% endif %}
     </div>

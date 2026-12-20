@@ -1,6 +1,7 @@
 import json
 from urllib.parse import quote as urlquote
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core import signing
@@ -39,18 +40,21 @@ def _search(qs, q, fields):
 
 @login_required
 def report_list(request):
+    # Everyone in the company sees every report; "Mine" narrows it to your own.
     qs = InspectionReport.objects.select_related("mechanic")
-    if not request.user.is_staff:
+    mine = request.GET.get("mine") == "1"
+    if mine:
         qs = qs.filter(mechanic=request.user)
     q = request.GET.get("q", "").strip()
-    qs = _search(qs, q, ["report_no", "vessel_or_site", "customer_name", "company"])
-    return render(request, "billing/report_list.html", {"reports": qs[:200], "q": q, "nav": "reports"})
+    qs = _search(qs, q, ["report_no", "vessel_or_site", "customer_name", "company",
+                         "mechanic__username", "mechanic__first_name", "mechanic__last_name"])
+    return render(request, "billing/report_list.html", {"reports": qs[:200], "q": q, "mine": mine, "nav": "reports"})
 
 
 @login_required
 def doc_list(request, kind):
     cfg = DOC[kind]
-    qs = cfg["model"].objects.prefetch_related("lines")
+    qs = cfg["model"].objects.prefetch_related("lines").select_related("created_by")
     q = request.GET.get("q", "").strip()
     qs = _search(qs, q, ["number", "company_name", "project_vessel", "attention"])
     status = request.GET.get("status", "")
@@ -136,8 +140,6 @@ def doc_edit(request, kind, pk=None):
 @login_required
 def doc_share(request, kind, pk):
     doc = documents.get_document(kind, pk)
-    if kind == "report" and not request.user.is_staff and doc.mechanic_id != request.user.id:
-        raise Http404
     link = documents.public_url(request, kind, doc)
     message = documents.share_message(kind, doc, link)
     email_to = doc.customer_email if kind != "report" else _first_email(doc.phone_email)
@@ -171,8 +173,6 @@ def _wa_number(phone):
 @login_required
 def doc_pdf(request, kind, pk):
     doc = documents.get_document(kind, pk)
-    if kind == "report" and not request.user.is_staff and doc.mechanic_id != request.user.id:
-        raise Http404
     return _pdf_response(kind, doc, download=bool(request.GET.get("download")))
 
 
@@ -196,6 +196,11 @@ def _pdf_response(kind, doc, download):
 @require_POST
 def doc_email(request, kind, pk):
     doc = documents.get_document(kind, pk)
+    backend = settings.MAILERS.get("default", {}).get("BACKEND", "")
+    if not settings.DEBUG and backend.endswith("console.EmailBackend"):  # production without Gmail set up
+        messages.error(request, "Email isn't set up on the server yet (EMAIL_HOST_USER / EMAIL_HOST_PASSWORD). "
+                                "Use Share PDF instead for now.")
+        return redirect("doc_share", kind=kind, pk=pk)
     to = [a.strip() for a in request.POST.get("to", "").replace(";", ",").split(",") if a.strip()]
     try:
         if not to:
@@ -256,8 +261,10 @@ def sign_report(request, pk):
     from inspections.serializers import Base64ImageField
 
     report = documents.get_document("report", pk)
+    # Anyone can view a report, but only the mechanic who did it (or a supervisor) signs it.
     if not request.user.is_staff and report.mechanic_id != request.user.id:
-        raise Http404
+        messages.error(request, "Only the mechanic who did this inspection can sign it.")
+        return redirect("doc_share", kind="report", pk=pk)
     try:
         image = Base64ImageField().to_internal_value(request.POST.get("signature", ""))
     except Exception:
@@ -276,8 +283,6 @@ def sign_report(request, pk):
 def doc_preview(request, kind, pk):
     """Full-screen in-app PDF viewer (PDF.js), so phones can see the PDF without downloading it."""
     doc = documents.get_document(kind, pk)
-    if kind == "report" and not request.user.is_staff and doc.mechanic_id != request.user.id:
-        raise Http404
     return render(request, "billing/preview.html", {
         "kind": kind, "doc": doc, "label": documents.KINDS[kind]["label"],
         "number": documents.doc_number(kind, doc),

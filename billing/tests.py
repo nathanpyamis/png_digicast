@@ -144,6 +144,21 @@ class BillingTests(TestCase):
         self.report.refresh_from_db()
         self.assertTrue(self.report.mechanic_signature)
 
+    def test_other_users_see_everything_but_cannot_sign_or_overwrite(self):
+        self.post_quote([{"description": "Labour", "qty": "1", "unit_price": "100"}])
+        q = Quotation.objects.get()
+        get_user_model().objects.create_user("tau", password="pw")
+        self.client.login(username="tau", password="pw")
+        self.assertContains(self.client.get("/reports/"), self.report.report_no)
+        self.assertNotContains(self.client.get("/reports/?mine=1"), self.report.report_no)
+        self.assertContains(self.client.get("/quotes/"), q.number)
+        for url in [f"/share/report/{self.report.pk}/", f"/pdf/report/{self.report.pk}/",
+                    f"/preview/report/{self.report.pk}/", f"/pdf/quote/{q.pk}/"]:
+            self.assertEqual(self.client.get(url).status_code, 200, url)
+        self.client.post(f"/reports/{self.report.pk}/sign/", {"signature": data_url("white", "PNG", "png")})
+        self.report.refresh_from_db()
+        self.assertFalse(self.report.mechanic_signature)
+
     def test_lists_and_bad_ids(self):
         for url in ["/reports/", "/quotes/", "/invoices/", "/quotes/?status=paid&q=x"]:
             self.assertEqual(self.client.get(url).status_code, 200, url)
